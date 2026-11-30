@@ -14,10 +14,11 @@ import { RepsService } from '../../services/reps.service';
 import {
   RepresentativeStatement,
   RepStatementContractRow,
+  RepStatementContractsTotals,
 } from '../../models/rep.model';
 import { CommonModule } from '@angular/common';
 import { Observable, firstValueFrom } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { map, tap } from 'rxjs/operators';
 import { PrintConfig, PrintService } from '../../../../core/services/print.service';
 import { WhatsappSendButtonComponent } from '../../../../shared/components/whatsapp-send-button/whatsapp-send-button.component';
 import { formatMoneyAr } from '../../../../shared/utils/number-format.util';
@@ -25,7 +26,9 @@ import { PdfExportService } from '../../../../core/services/pdf-export.service';
 import { reportFromPrintConfig } from '../../../../core/pdf/pdf-report.template';
 import { formatPrintCurrency } from '../../../../core/utils/print-format.util';
 import { fetchAllPages } from '../../../../core/utils/api-list.util';
-import { REP_STATUS_LABELS } from '../../constants/rep-meta';
+import { contractStatusLabel } from '../../../contracts/constants/contract-status.const';
+import { AuthService } from '../../../../core/services/auth.service';
+import { PERMISSIONS } from '../../../../core/constants/permissions.const';
 
 /**
  * Admin-facing wrapper that loads a specific representative's account
@@ -51,6 +54,7 @@ import { REP_STATUS_LABELS } from '../../constants/rep-meta';
         [pageIndex]="pageIndex()"
         [pageSize]="pageSize()"
         [search]="search()"
+        [canOpenClient]="canOpenClient"
         (pageChange)="pageIndex.set($event)"
         (pageSizeChange)="onPageSize($event)"
         (searchChange)="onSearch($event)"
@@ -97,6 +101,8 @@ export class RepStatementModalComponent {
   readonly representativeName = input<string>('');
 
   readonly closed = output<void>();
+
+  protected readonly canOpenClient = inject(AuthService).hasPermission(PERMISSIONS.clientsView);
 
   protected readonly statement = signal<RepresentativeStatement | null>(null);
   protected readonly loading = signal(false);
@@ -211,17 +217,24 @@ export class RepStatementModalComponent {
     }));
   };
 
+  /**
+   * The full statement (every page, no search filter) plus the server's
+   * totals row, captured from the first page — totals span all contracts.
+   */
   private loadPrintConfig(id: number): Observable<PrintConfig<RepStatementContractRow>> {
-    // The statement endpoint wraps the contract rows inside a PagedResponse
-    // field (`data.contracts`), so we adapt it to fetchAllPages' shape.
+    let totals: RepStatementContractsTotals | null = null;
     return fetchAllPages<RepStatementContractRow>((pageIndex, pageSize) =>
-      this.service
-        .statement(id, { pageIndex, pageSize })
-        .pipe(map((res) => res.contracts)),
-    ).pipe(map((rows) => this.buildPrintConfig(rows)));
+      this.service.statement(id, { pageIndex, pageSize }).pipe(
+        tap((res) => (totals ??= res.totals ?? null)),
+        map((res) => res.contracts),
+      ),
+    ).pipe(map((rows) => this.buildPrintConfig(rows, totals)));
   }
 
-  private buildPrintConfig(rows: RepStatementContractRow[]): PrintConfig<RepStatementContractRow> {
+  private buildPrintConfig(
+    rows: RepStatementContractRow[],
+    totals: RepStatementContractsTotals | null,
+  ): PrintConfig<RepStatementContractRow> {
     const snap = this.statement();
     const rep = snap?.representative;
     const sum = snap?.summary;
@@ -231,6 +244,7 @@ export class RepStatementModalComponent {
       meta.push({ label: 'المندوب', value: rep.fullName });
       if (rep.phoneNumber) meta.push({ label: 'الهاتف', value: rep.phoneNumber });
       meta.push({ label: 'نسبة الربح', value: `${rep.profitRatePercent}%` });
+      meta.push({ label: 'رصيد الخزنة', value: this.fmtCurrency(rep.treasuryBalance) });
     }
     if (sum?.firstContractDate && sum?.lastContractDate) {
       meta.push({
@@ -239,40 +253,59 @@ export class RepStatementModalComponent {
       });
     }
 
+    const money = (v: number | undefined) => (v == null ? null : this.fmtCurrency(v));
+
     return {
       title: 'كشف حساب المندوب',
       subtitle: rep ? rep.fullName : undefined,
       meta,
       orientation: 'landscape',
       columns: [
-        { key: 'contractId',   header: 'العقد',     align: 'center', width: '52px', format: (v) => `#${v}` },
-        { key: 'clientName',   header: 'العميل',    align: 'start',  bold: true },
-        { key: 'productName',  header: 'المنتج',    align: 'start' },
-        { key: 'quantity',     header: 'الكمية',    align: 'center', format: 'number' },
-        { key: 'cashPrice',    header: 'سعر النقد', align: 'end',    format: 'currency' },
-        { key: 'saleAmount',   header: 'سعر البيع', align: 'end',    format: 'currency', bold: true },
-        { key: 'cost',         header: 'التكلفة',  align: 'end',    format: 'currency' },
-        { key: 'profit',       header: 'الربح',    align: 'end',    format: 'currency', bold: true },
-        { key: 'commission',   header: 'العمولة',  align: 'end',    format: 'currency' },
+        { key: 'contractId',  header: 'العقد',  align: 'center', format: (v) => `#${v}` },
+        { key: 'clientName',  header: 'العميل', align: 'start', bold: true },
+        { key: (r) => r.productName || '—', header: 'المنتج', align: 'start' },
+        { key: 'quantity',    header: 'الكمية', align: 'center', format: 'number' },
+        { key: 'downPayment', header: 'المقدم', align: 'end', format: 'currency' },
+        { key: 'saleAmount',  header: 'قيمة البيع', align: 'end', format: 'currency', bold: true },
+        { key: 'paidAmount',  header: 'المسدد', align: 'end', format: 'currency' },
+        { key: 'remainingAmount', header: 'الباقي', align: 'end', format: 'currency' },
         {
-          key: 'status',
-          header: 'الحالة',
-          align: 'center',
-          format: (v) =>
-            REP_STATUS_LABELS[v as keyof typeof REP_STATUS_LABELS] ?? String(v),
+          key: 'overdueAmount',
+          header: 'المتأخر',
+          align: 'end',
+          format: (v, r) =>
+            r.overdueInstallmentsCount > 0
+              ? `${this.fmtCurrency(Number(v))} (${r.overdueInstallmentsCount})`
+              : '—',
         },
+        { key: 'cost',   header: 'التكلفة', align: 'end', format: 'currency' },
+        { key: (r) => this.fmtCurrency(r.profit), header: 'الربح', align: 'end', bold: true },
+        { key: (r) => this.fmtCurrency(r.collectedProfit), header: 'الربح المحصل', align: 'end' },
+        { key: (r) => this.fmtCurrency(r.remainingProfit), header: 'الربح الباقي', align: 'end' },
+        { key: 'representativeCommission', header: 'نسبة المندوب', align: 'end', format: 'currency' },
+        { key: 'commission', header: 'العمولة المستحقة', align: 'end', format: 'currency', bold: true },
+        { key: 'status', header: 'الحالة', align: 'center', format: (v) => contractStatusLabel(v as string) },
         { key: 'dateOfSale', header: 'تاريخ البيع', align: 'center', format: 'shortDate' },
       ],
-      totals: sum
+      totals: totals
         ? {
-            label: 'الإجمالي',
-            labelColSpan: 5,
+            label: `الإجمالي (${totals.contractsCount} عقد — بدون الملغاة)`,
+            labelColSpan: 3,
             cells: [
-              null,
-              this.fmtCurrency(sum.totalSales),
-              this.fmtCurrency(sum.totalCost),
-              this.fmtCurrency(sum.totalProfit),
-              this.fmtCurrency(sum.totalCommission),
+              String(totals.quantity),
+              money(totals.downPayment),
+              money(totals.saleAmount),
+              money(totals.paidAmount),
+              money(totals.remainingAmount),
+              totals.overdueInstallmentsCount > 0
+                ? `${this.fmtCurrency(totals.overdueAmount)} (${totals.overdueInstallmentsCount})`
+                : '—',
+              money(totals.cost),
+              money(totals.profit),
+              money(totals.collectedProfit),
+              money(totals.remainingProfit),
+              money(totals.representativeCommission),
+              money(totals.commission),
               null,
               null,
             ],
@@ -283,7 +316,8 @@ export class RepStatementModalComponent {
   }
 
   private fmtCurrency(value: number): string {
-    return `${Math.round(value ?? 0).toLocaleString('ar-EG')} ج.م`;
+    const n = Math.round(value ?? 0);
+    return `${n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('ar-EG')} ج.م`;
   }
 
   private fmtDate(iso: string): string {
