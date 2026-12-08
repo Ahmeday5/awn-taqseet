@@ -9,6 +9,7 @@ export const OPERATION_PARTY_LABELS: Readonly<Record<OperationPartyType, string>
   SubAccount: 'حساب فرعي',
   Representative: 'مندوب',
   Treasury: 'خزنة',
+  Company: 'الشركة',
 };
 
 export const OPERATION_PARTY_BADGE: Readonly<Record<OperationPartyType, BadgeType>> = {
@@ -18,6 +19,7 @@ export const OPERATION_PARTY_BADGE: Readonly<Record<OperationPartyType, BadgeTyp
   SubAccount: 'teal',
   Representative: 'pink',
   Treasury: 'ok',
+  Company: 'bad',
 };
 
 /**
@@ -50,4 +52,9 @@ export function operationMutationError(err: ApiError): string {
     default:
       return err.message;
   }
+}
+
+/** A customer installment payment: deleting it re-allocates the remaining payments. */
+export function isInstallmentOperation(op: { referenceType: string }): boolean {
+  return op.referenceType === 'Installment';
 }

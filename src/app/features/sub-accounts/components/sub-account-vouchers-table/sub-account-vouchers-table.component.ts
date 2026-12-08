@@ -19,6 +19,7 @@ import { DateArPipe } from '../../../../shared/pipes/date-ar.pipe';
 import { ApiError } from '../../../../core/models/api-response.model';
 import { DialogService } from '../../../../core/services/dialog.service';
 import { PrintService } from '../../../../core/services/print.service';
+import { serialColumn } from '../../../../core/utils/print-format.util';
 import { ToastService } from '../../../../core/services/toast.service';
 import { HttpCacheService } from '../../../../core/services/http-cache.service';
 import { fetchAllPages } from '../../../../core/utils/api-list.util';
@@ -285,7 +286,7 @@ export class SubAccountVouchersTableComponent {
           columns: [
             { key: 'date', header: 'التاريخ', align: 'center', format: 'shortDate' },
             { key: 'subAccountName', header: 'الحساب', align: 'start', bold: true },
-            { key: 'voucherNumber', header: 'رقم السند', align: 'center' },
+            serialColumn(rows),
             {
               key: 'type',
               header: 'النوع',

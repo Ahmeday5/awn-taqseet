@@ -22,6 +22,7 @@ import { CustomersService } from '../../services/customers.service';
 import { InstallmentsService } from '../../services/installments.service';
 import { ContractsService } from '../../../contracts/services/contracts.service';
 import { TreasuryService } from '../../../treasury/services/treasury.service';
+import { RepsService } from '../../../reps/services/reps.service';
 import { DialogService } from '../../../../core/services/dialog.service';
 import {
   ClientContractRow,
@@ -122,6 +123,7 @@ export class StatementComponent {
   private readonly contractsService = inject(ContractsService);
   private readonly installmentsService = inject(InstallmentsService);
   private readonly treasuryService = inject(TreasuryService);
+  private readonly repsService = inject(RepsService);
   private readonly dialog = inject(DialogService);
   private readonly toast = inject(ToastService);
   private readonly cache = inject(HttpCacheService);
@@ -168,9 +170,9 @@ export class StatementComponent {
   protected readonly count = signal(0);
   protected readonly totalPages = signal(0);
 
-  /** Free-text filter over the contract's representative name (debounced). */
-  protected readonly representativeSearch = signal('');
-  private repSearchDebounce: ReturnType<typeof setTimeout> | null = null;
+  /** Contract owner filter: a representative id, `0` = "الإدارة", null = all. */
+  protected readonly representativeFilter = signal<number | null>(null);
+  protected readonly representativeOptions = signal<SearchableSelectOption[]>([]);
 
   // ── server-computed totals across ALL of the client's contracts ────
   protected readonly contractsSummary = signal<ClientContractsSummary>({
@@ -230,6 +232,7 @@ export class StatementComponent {
   constructor() {
     this.loadClients();
     this.loadTreasuries();
+    this.loadRepresentatives();
 
     // Preset the picker to a given client when embedded elsewhere (e.g. the
     // client-profile modal) — the picker itself stays visible and usable so
@@ -251,16 +254,13 @@ export class StatementComponent {
       { allowSignalWrites: true },
     );
 
-    // Refetch contracts whenever the selected client, page, or rep-name
-    // filter changes. The rep-name filter is debounced (see `onRepSearch`)
-    // by writing into `representativeSearch` only after the pause, so this
-    // effect doesn't need its own debounce logic.
+    // Refetch contracts whenever the selected client, page, or rep filter changes.
     effect(
       () => {
         const clientId = this.selectedClientId();
         const page = this.pageIndex();
         const size = this.pageSize();
-        const repName = this.representativeSearch();
+        const repId = this.representativeFilter();
         if (clientId === null || clientId === undefined || !Number.isFinite(clientId)) {
           this.contracts.set([]);
           this.count.set(0);
@@ -268,7 +268,7 @@ export class StatementComponent {
           return;
         }
         // `untracked`: cache hits replay synchronously inside this effect.
-        untracked(() => this.fetchContracts(clientId, page, size, repName, false));
+        untracked(() => this.fetchContracts(clientId, page, size, repId, false));
       },
       { allowSignalWrites: true },
     );
@@ -322,16 +322,24 @@ export class StatementComponent {
     });
   }
 
+  private loadRepresentatives(): void {
+    this.repsService.lookup(true).subscribe({
+      next: (list) =>
+        this.representativeOptions.set(list.map((r) => ({ value: r.id, label: r.name }))),
+      error: () => this.representativeOptions.set([]),
+    });
+  }
+
   private fetchContracts(
     clientId: number,
     pageIndex: number,
     pageSize: number,
-    representativeName: string,
+    representativeId: number | null,
     force: boolean,
   ): void {
     if (!Number.isFinite(clientId)) return;
     this.contractsLoading.set(true);
-    const query = { pageIndex, pageSize, representativeName };
+    const query = { pageIndex, pageSize, representativeId };
     const stream$ = force
       ? this.customersService.refreshClientContracts(clientId, query)
       : this.customersService.getClientContracts(clientId, query);
@@ -372,7 +380,7 @@ export class StatementComponent {
         clientId,
         this.pageIndex(),
         this.pageSize(),
-        this.representativeSearch(),
+        this.representativeFilter(),
         true,
       );
     }
@@ -397,18 +405,14 @@ export class StatementComponent {
       id,
       this.pageIndex(),
       this.pageSize(),
-      this.representativeSearch(),
+      this.representativeFilter(),
       true,
     );
   }
 
-  /** Debounced handler for the "بحث باسم المندوب" input. */
-  protected onRepresentativeSearch(value: string): void {
-    if (this.repSearchDebounce) clearTimeout(this.repSearchDebounce);
-    this.repSearchDebounce = setTimeout(() => {
-      this.pageIndex.set(1);
-      this.representativeSearch.set(value.trim());
-    }, 300);
+  protected onRepresentativeFilterChange(value: number | string | null): void {
+    this.pageIndex.set(1);
+    this.representativeFilter.set(value === null || value === '' ? null : Number(value));
   }
 
   /**
@@ -467,13 +471,13 @@ export class StatementComponent {
   private loadStatementPrintConfig(
     client: StatementClient,
   ): Observable<PrintConfig<ClientContractRow>> {
-    const representativeName = this.representativeSearch();
+    const representativeId = this.representativeFilter();
     return fetchAllPages<ClientContractRow>((pageIndex, pageSize) =>
       this.customersService
         .refreshClientContracts(client.id, {
           pageIndex,
           pageSize,
-          representativeName,
+          representativeId,
         })
         .pipe(map((res) => res.items)),
     ).pipe(
@@ -636,7 +640,7 @@ export class StatementComponent {
         clientId,
         this.pageIndex(),
         this.pageSize(),
-        this.representativeSearch(),
+        this.representativeFilter(),
         true,
       );
     }

@@ -52,6 +52,7 @@ import {
   OPERATION_REFERENCE_BADGE,
   OPERATION_REFERENCE_LABELS,
   operationMutationError,
+  isInstallmentOperation,
 } from '../../constants/operation-party-labels';
 import { decodeJwt } from '../../../../core/utils/jwt.util';
 
@@ -62,6 +63,7 @@ import { decodeJwt } from '../../../../core/utils/jwt.util';
  */
 const REP_ID_CLAIMS = ['representativeId', 'RepresentativeId', 'repId', 'RepId'] as const;
 import { CommonModule } from '@angular/common';
+import { partyDisplayName } from '../../../vouchers/utils/party-name.util';
 
 @Component({
   selector: 'app-treasury-home',
@@ -673,6 +675,10 @@ export class TreasuryHomeComponent implements OnInit {
     return signedAmount >= 0 ? 'trf-amount-positive' : 'trf-amount-negative';
   }
 
+  protected partyName(op: TreasuryOperation): string {
+    return partyDisplayName(op.partyName, op.referenceType);
+  }
+
   protected partyLabel(op: TreasuryOperation): string {
     return op.partyType ? (OPERATION_PARTY_LABELS[op.partyType] ?? op.partyType) : '';
   }
@@ -700,7 +706,8 @@ export class TreasuryHomeComponent implements OnInit {
 
   protected onOperationSaved(): void {
     this.editingOperation.set(null);
-    // Cache invalidation → `onInvalidate` refetches operations + balances.
+    // A new date or treasury moves the row and shifts every balance after it.
+    this.refreshOperations();
   }
 
   protected onOperationGone(): void {
@@ -712,7 +719,9 @@ export class TreasuryHomeComponent implements OnInit {
     if (this.deletingOperationId() !== null) return;
     const ok = await this.dialog.confirm({
       title: 'حذف عملية',
-      message: 'هل أنت متأكد من حذف هذه العملية؟ سيتم عكس أثرها على رصيد الخزنة.',
+      message: isInstallmentOperation(op)
+        ? 'سيتم حذف الدفعة وإعادة توزيع باقي الدفعات على الأقساط'
+        : 'هل أنت متأكد من حذف هذه العملية؟ سيتم عكس أثرها على رصيد الخزنة.',
       confirmText: 'حذف',
       cancelText: 'إلغاء',
       type: 'danger',
@@ -788,7 +797,7 @@ export class TreasuryHomeComponent implements OnInit {
               key: 'partyName',
               header: 'الجهة',
               align: 'start',
-              format: (v) => (v as string | null) || '—',
+              format: (_, row) => partyDisplayName(row.partyName, row.referenceType),
             },
             { key: 'description', header: 'الوصف', align: 'start' },
             {
