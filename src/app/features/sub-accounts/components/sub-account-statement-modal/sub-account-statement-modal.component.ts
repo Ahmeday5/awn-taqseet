@@ -23,7 +23,7 @@ import { WhatsappSendButtonComponent } from '../../../../shared/components/whats
 import { formatMoneyAr } from '../../../../shared/utils/number-format.util';
 import { PdfExportService } from '../../../../core/services/pdf-export.service';
 import { reportFromPrintConfig } from '../../../../core/pdf/pdf-report.template';
-import { formatPrintCurrency } from '../../../../core/utils/print-format.util';
+import { formatPrintCurrency, serialColumn } from '../../../../core/utils/print-format.util';
 import { ToastService } from '../../../../core/services/toast.service';
 import { fetchAllPages } from '../../../../core/utils/api-list.util';
 
@@ -256,7 +256,7 @@ export class SubAccountStatementModalComponent {
           orientation: 'landscape',
           columns: [
             { key: 'date', header: 'التاريخ', align: 'center', format: 'shortDate' },
-            { key: 'voucherNumber', header: 'رقم السند', align: 'center' },
+            serialColumn(rows),
             {
               key: 'type',
               header: 'النوع',

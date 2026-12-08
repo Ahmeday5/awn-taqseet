@@ -488,14 +488,15 @@
                   </td>
                   <td>
                     @if (op.partyName) {
-                    <span style="display:block;font-weight:600">{{ op.partyName }}</span>
+                    <span style="display:block;font-weight:600" [class.trf-party-company]="op.partyType === 'Company'">{{ op.partyName }}</span>
                     @if (op.partyType) {
                     <app-badge [text]="partyLabel(op)" [type]="partyBadge(op)" />
                     }
                     } @else if (referenceLabel(op)) {
+                    <span style="display:block;font-weight:600">{{ partyName(op) }}</span>
                     <app-badge [text]="referenceLabel(op)!" [type]="referenceBadge(op)" />
                     } @else {
-                    —
+                    {{ partyName(op) }}
                     }
                   </td>
                   <td style="font-size:11px;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"

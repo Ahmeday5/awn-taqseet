@@ -253,7 +253,7 @@ export class CustomersService {
     return {
       PageIndex: query.pageIndex ?? 1,
       PageSize: query.pageSize ?? 10,
-      representativeName: query.representativeName?.trim() || undefined,
+      representativeId: query.representativeId ?? undefined,
     };
   }
 
