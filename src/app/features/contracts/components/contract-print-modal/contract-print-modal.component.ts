@@ -14,7 +14,11 @@ import { PdfExportService } from '../../../../core/services/pdf-export.service';
 import { WhatsappSendButtonComponent } from '../../../../shared/components/whatsapp-send-button/whatsapp-send-button.component';
 import { formatMoneyAr } from '../../../../shared/utils/number-format.util';
 import { paymentFrequencyLabel } from '../../constants/contract-labels';
-import { buildContractLayout } from '../../utils/contract-pdf';
+import {
+  buildContractLayout,
+  contractTotalOf,
+  remainingAfterEach,
+} from '../../utils/contract-pdf';
 
 @Component({
   selector: 'app-contract-print-modal',
@@ -38,27 +42,18 @@ export class ContractPrintModalComponent implements OnInit, OnDestroy {
 
   protected readonly today = new Date();
 
+  /** Down payment + the installments actually saved on the contract. */
   protected readonly totalAmount = computed(() => {
     const d = this.details();
-    if (!d) return 0;
-    return d.summary.totalContractAmount;
+    return d ? contractTotalOf(d) : 0;
   });
 
+  /** Total − down payment − earlier installments − this installment. */
   protected readonly remainingAfterInstallment = computed(() => {
     const d = this.details();
     if (!d) return (_seq: number) => 0;
-
-    const installments = d.installments ?? [];
-    const total = d.summary.totalContractAmount;
-    const installmentMap = new Map(installments.map((inst) => [inst.sequence, inst.dueAmount]));
-
-    return (seq: number) => {
-      const currentAmount = installmentMap.get(seq) ?? d.contract.installmentAmount;
-      const priorAmount = installments
-        .filter((inst) => inst.sequence < seq)
-        .reduce((sum, inst) => sum + (inst.dueAmount ?? 0), 0);
-      return Math.max(0, total - priorAmount - currentAmount);
-    };
+    const remaining = remainingAfterEach(d.installments ?? []);
+    return (seq: number) => remaining.get(seq) ?? 0;
   });
 
   ngOnInit(): void {
@@ -87,7 +82,7 @@ export class ContractPrintModalComponent implements OnInit, OnDestroy {
     if (!d) return '';
     return [
       `عقد تقسيط رقم ${d.contract.id}`,
-      `إجمالي العقد: ${formatMoneyAr(d.summary.totalContractAmount)}`,
+      `إجمالي العقد: ${formatMoneyAr(contractTotalOf(d))}`,
       `المقدم: ${formatMoneyAr(d.contract.downPayment)}`,
       `عدد الأقساط: ${d.contract.installmentsCount} (${this.frequencyLabel(d.contract.paymentFrequency)})`,
     ].join('\n');

@@ -39,7 +39,8 @@ export function buildContractLayout(details: ContractDetails): PdfLayout {
   const installments = [...(details.installments ?? [])].sort((a, b) => a.sequence - b.sequence);
   const product = productLabel(details);
   const freq = paymentFrequencyLabel(contract.paymentFrequency);
-  const remainingAfter = remainingAfterEach(installments, summary.totalContractAmount);
+  const total = contractTotalOf(details);
+  const remainingAfter = remainingAfterEach(installments);
 
   const blocks: PdfBlock[] = [
     docHeader({
@@ -59,7 +60,7 @@ export function buildContractLayout(details: ContractDetails): PdfLayout {
       { label: 'نظام السداد', value: freq },
     ]),
     metricCards([
-      { label: 'إجمالي العقد', value: money(summary.totalContractAmount), emphasis: true },
+      { label: 'إجمالي العقد', value: money(total), emphasis: true },
       { label: 'المقدم', value: money(contract.downPayment) },
       { label: 'الأقساط', value: `${contract.installmentsCount} × ${money(contract.installmentAmount)}` },
       { label: 'المتبقي', value: money(summary.totalRemaining), tone: summary.totalRemaining > 0 ? 'negative' : 'positive' },
@@ -73,6 +74,7 @@ export function buildContractLayout(details: ContractDetails): PdfLayout {
       freq,
       dueDate: dueDateOf(inst, contract.firstInstallmentDate, contract.paymentFrequency),
       remainingAfter: remainingAfter.get(inst.sequence) ?? 0,
+      total,
     }), true));
   });
 
@@ -128,7 +130,7 @@ function scheduleTable(
 function receipt(
   details: ContractDetails,
   inst: ContractInstallmentRow,
-  ctx: { product: string; freq: string; dueDate: string; remainingAfter: number },
+  ctx: { product: string; freq: string; dueDate: string; remainingAfter: number; total: number },
 ): string {
   const { contract, client } = details;
   const status = INSTALLMENT_STATUS_VIEW[inst.isOverdue ? 'Overdue' : inst.status];
@@ -179,7 +181,7 @@ function receipt(
       </section>
 
       <div class="rc-strip">
-        <span>إجمالي العقد: <b>${esc(money(details.summary.totalContractAmount))}</b></span>
+        <span>إجمالي العقد: <b>${esc(money(ctx.total))}</b></span>
         <span>المقدم: <b>${esc(money(contract.downPayment))}</b></span>
         <span>نظام السداد: <b>${esc(ctx.freq)}</b></span>
         <span>بداية الأقساط: <b>${esc(date(contract.firstInstallmentDate))}</b></span>
@@ -213,18 +215,40 @@ function productLabel(details: ContractDetails): string {
   return `${first.productName}${qty}${more}`;
 }
 
-/** Balance left on the contract once each installment is settled. */
-function remainingAfterEach(
+/**
+ * Contract total as the schedule actually records it: down payment + the sum
+ * of the saved installments. The installment amount is rounded when the
+ * contract is created, so a total derived from cash price × profit rate can
+ * drift from what the client really owes. Falls back to the API figure only
+ * when there is no schedule.
+ */
+export function contractTotalOf(details: ContractDetails): number {
+  const installments = details.installments ?? [];
+  if (installments.length === 0) return details.summary.totalContractAmount;
+  const scheduled = installments.reduce((sum, inst) => sum + (inst.dueAmount ?? 0), 0);
+  return roundMoney((details.contract.downPayment ?? 0) + scheduled);
+}
+
+/**
+ * Balance left on the contract once each installment is settled:
+ * total − down payment − earlier installments − this installment,
+ * i.e. the sum of the installments that come after it.
+ */
+export function remainingAfterEach(
   installments: ReadonlyArray<ContractInstallmentRow>,
-  total: number,
 ): Map<number, number> {
+  const ordered = [...installments].sort((a, b) => a.sequence - b.sequence);
   const result = new Map<number, number>();
-  let settled = 0;
-  for (const inst of installments) {
-    settled += inst.dueAmount ?? 0;
-    result.set(inst.sequence, Math.max(0, total - settled));
+  let after = 0;
+  for (let i = ordered.length - 1; i >= 0; i--) {
+    result.set(ordered[i].sequence, roundMoney(after));
+    after += ordered[i].dueAmount ?? 0;
   }
   return result;
+}
+
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100;
 }
 
 /** The API's due date, or one derived from the schedule when it's missing. */
