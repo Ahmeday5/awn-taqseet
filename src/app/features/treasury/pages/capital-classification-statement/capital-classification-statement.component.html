@@ -12,20 +12,13 @@
     </div>
   </div>
   <div class="d-flex gap-2 flex-wrap">
-    <button
-      type="button"
-      class="btn btn-sm btn-wa d-inline-flex align-items-center gap-1"
-      [disabled]="loading() || sharing() || !statement()"
-      title="مشاركة كشف الحساب كاملاً عبر واتساب — تختار المستلم من واتساب"
-      (click)="shareOnWhatsapp()"
-    >
-      @if (sharing()) {
-        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-      } @else {
-        <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
-      }
-      <span>مشاركة واتساب</span>
-    </button>
+    <app-whatsapp-share-button
+      [pdf]="buildStatementPdf"
+      [fileName]="fileName()"
+      [caption]="whatsappCaption()"
+      [disabled]="loading() || !statement()"
+      label="مشاركة واتساب"
+    />
     <a class="btn btn-sm" routerLink="/treasury/shareholders/classifications">رجوع للتصنيفات</a>
   </div>
 </div>
@@ -33,6 +26,13 @@
 <!-- ── SUMMARY CARDS ── -->
 @if (statement(); as st) {
   <div class="ccs-cards">
+    @if (openingBalance() !== null) {
+      <div class="sc">
+        <div class="sc-l">رصيد أول المدة</div>
+        <div class="sc-v" [style.color]="openingBalance()! < 0 ? 'var(--re)' : null">{{ openingBalance()! | currencyAr: true }}</div>
+        <div class="ccs-sc-sub">الرصيد التراكمي يبدأ من صفر في الفترة</div>
+      </div>
+    }
     <div class="sc">
       <div class="sc-l">إجمالي الإيداعات</div>
       <div class="sc-v" style="color:var(--gr)">{{ st.totalDeposits | currencyAr: true }}</div>
@@ -97,10 +97,10 @@
         </tr>
       </thead>
       <tbody>
-        @for (e of entries(); track e.id; let i = $index) {
+        @for (e of entries(); track e.id) {
           <tr>
             <td class="fs-10">{{ e.date | dateAr: 'short' }}</td>
-            <td class="fs-10 fw-600" [title]="e.voucherNumber || ''">{{ rowOffset() + i + 1 }}</td>
+            <td class="fs-10 fw-600">{{ e.voucherNumber || '—' }}</td>
             <td class="fw-600">{{ e.shareholderName || '—' }}</td>
             <td>{{ e.transactionTypeAr || e.transactionType }}</td>
             <td class="text-end fw-600" [style.color]="e.signedAmount < 0 ? 'var(--re)' : 'var(--gr)'">

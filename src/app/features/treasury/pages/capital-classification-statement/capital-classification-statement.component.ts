@@ -9,14 +9,25 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import {
+  catchError,
+  firstValueFrom,
+  forkJoin,
+  map,
+  Observable,
+  of,
+} from 'rxjs';
 
 import { ShareholdersService } from '../../services/shareholders.service';
 import {
   CapitalClassificationStatement,
   CapitalClassificationStatementEntry,
 } from '../../models/capital-classification.model';
-import { buildClassificationWhatsappMessage } from '../../constants/classification-whatsapp.util';
+import {
+  buildClassificationStatementReport,
+  classificationStatementCaption,
+  classificationStatementFileName,
+} from '../../constants/classification-statement.util';
 
 import { PaginationComponent } from '../../../../shared/components/pagination/pagination.component';
 import { CurrencyArPipe } from '../../../../shared/pipes/currency-ar.pipe';
@@ -28,13 +39,20 @@ import {
   periodLabel,
   withPeriod,
 } from '../../../../shared/utils/period-label.util';
-import { reserveWhatsappShare } from '../../../../shared/utils/whatsapp-share.util';
+import { WhatsappShareButtonComponent } from '../../../../shared/components/whatsapp-share-button/whatsapp-share-button.component';
 import { ToastService } from '../../../../core/services/toast.service';
+import { PdfExportService } from '../../../../core/services/pdf-export.service';
 import { ApiError } from '../../../../core/models/api-response.model';
 import { apiErrorToMessage } from '../../../../core/utils/api-error.util';
 import { fetchAllPages } from '../../../../core/utils/api-list.util';
 
 const DEFAULT_PAGE_SIZE = 10;
+
+/** `YYYY-MM-DD` of the calendar day before `isoDay` (pure date math, no time zone). */
+function dayBefore(isoDay: string): string {
+  const [y, m, d] = isoDay.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
 
 /**
  * كشف حساب التصنيف — every capital movement tagged with one classification,
@@ -44,7 +62,13 @@ const DEFAULT_PAGE_SIZE = 10;
   selector: 'app-capital-classification-statement',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PaginationComponent, CurrencyArPipe, DateArPipe],
+  imports: [
+    RouterLink,
+    PaginationComponent,
+    CurrencyArPipe,
+    DateArPipe,
+    WhatsappShareButtonComponent,
+  ],
   templateUrl: './capital-classification-statement.component.html',
   styleUrl: './capital-classification-statement.component.scss',
 })
@@ -54,8 +78,11 @@ export class CapitalClassificationStatementComponent {
 
   private readonly service = inject(ShareholdersService);
   private readonly toast = inject(ToastService);
+  private readonly pdf = inject(PdfExportService);
 
-  protected readonly statement = signal<CapitalClassificationStatement | null>(null);
+  protected readonly statement = signal<CapitalClassificationStatement | null>(
+    null,
+  );
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -65,27 +92,36 @@ export class CapitalClassificationStatementComponent {
   private readonly appliedRange = signal<DateRange>(EMPTY_DATE_RANGE);
   protected readonly pageIndex = signal(1);
   protected readonly pageSize = signal(DEFAULT_PAGE_SIZE);
-  /** Fetching every page for the WhatsApp message. */
-  protected readonly sharing = signal(false);
+  /**
+   * Balance carried into the applied period. The API restarts the running
+   * balance at zero when a date filter is set, so this is shown as
+   * "رصيد أول المدة" — `null` when no start date is applied.
+   */
+  protected readonly openingBalance = signal<number | null>(null);
 
   protected readonly classificationId = computed(() => Number(this.id()) || 0);
-  protected readonly entries = computed(() => this.statement()?.entries.data ?? []);
-  protected readonly count = computed(() => this.statement()?.entries.count ?? 0);
-  protected readonly totalPages = computed(() => this.statement()?.entries.totalPages ?? 0);
-  protected readonly hasFilters = computed(() => !!this.fromDate() || !!this.toDate());
+  protected readonly entries = computed(
+    () => this.statement()?.entries.data ?? [],
+  );
+  protected readonly count = computed(
+    () => this.statement()?.entries.count ?? 0,
+  );
+  protected readonly totalPages = computed(
+    () => this.statement()?.entries.totalPages ?? 0,
+  );
+  protected readonly hasFilters = computed(
+    () => !!this.fromDate() || !!this.toDate(),
+  );
 
-  /**
-   * Serial of the first row on the shown page — rows are numbered 1, 2, 3…
-   * in statement order across pages (taken from the loaded page, so numbers
-   * stay right while the next page is still loading).
-   */
-  protected readonly rowOffset = computed(() => {
-    const page = this.statement()?.entries;
-    return Math.max(0, ((page?.pageIndex ?? 1) - 1) * (page?.pageSize ?? this.pageSize()));
-  });
-  protected readonly isPeriodApplied = computed(() => hasDateRange(this.appliedRange()));
-  protected readonly periodText = computed(() => periodLabel(this.appliedRange()));
-  protected readonly netTitle = computed(() => withPeriod('صافي الرصيد', this.appliedRange()));
+  protected readonly isPeriodApplied = computed(() =>
+    hasDateRange(this.appliedRange()),
+  );
+  protected readonly periodText = computed(() =>
+    periodLabel(this.appliedRange()),
+  );
+  protected readonly netTitle = computed(() =>
+    withPeriod('صافي الرصيد', this.appliedRange()),
+  );
 
   protected readonly title = computed(
     () => this.statement()?.classification?.name ?? 'كشف حساب التصنيف',
@@ -106,46 +142,62 @@ export class CapitalClassificationStatementComponent {
     });
   }
 
+  protected readonly fileName = computed(() =>
+    classificationStatementFileName(
+      this.statement()?.classification?.name ?? '',
+    ),
+  );
+
+  /** Caption sent with the PDF — reflects the period the shown totals cover. */
+  protected readonly whatsappCaption = computed(() => {
+    const st = this.statement();
+    if (!st) return '';
+    return classificationStatementCaption({
+      classificationName: st.classification?.name ?? '',
+      period: this.periodText() || null,
+      totals: st,
+      openingBalance: this.openingBalance(),
+    });
+  });
+
   /**
-   * Shares the full statement on WhatsApp — every movement of the applied
-   * period (all pages, not the draft inputs), numbered like the table, plus
-   * the totals.
+   * The full ledger of the applied period (every page, not the draft inputs)
+   * as a PDF — invoked by the WhatsApp share button on click.
    */
-  protected shareOnWhatsapp(): void {
+  protected readonly buildStatementPdf = async (): Promise<string> => {
     const st = this.statement();
     const id = this.classificationId();
-    if (!st || !id || this.sharing()) return;
-
-    // Reserved inside the click so the popup isn't blocked after the fetch.
-    const share = reserveWhatsappShare();
+    if (!st || !id) throw new Error('No classification statement loaded');
     const range = this.appliedRange();
-    this.sharing.set(true);
 
-    fetchAllPages<CapitalClassificationStatementEntry>((pageIndex, pageSize) =>
-      this.service
-        .getClassificationStatement(
-          id,
-          {
-            pageIndex,
-            pageSize,
-            fromDate: range.fromDate || undefined,
-            toDate: range.toDate || undefined,
-          },
-          true,
-        )
-        .pipe(map((res) => res.entries)),
-    ).subscribe({
-      next: (entries) => {
-        this.sharing.set(false);
-        share.send(buildClassificationWhatsappMessage(st, entries, range));
-      },
-      error: (err: ApiError) => {
-        this.sharing.set(false);
-        share.cancel();
-        this.toast.error(apiErrorToMessage(err, 'تعذّر تجهيز كشف الحساب للمشاركة'));
-      },
-    });
-  }
+    const entries = await firstValueFrom(
+      fetchAllPages<CapitalClassificationStatementEntry>(
+        (pageIndex, pageSize) =>
+          this.service
+            .getClassificationStatement(
+              id,
+              {
+                pageIndex,
+                pageSize,
+                fromDate: range.fromDate || undefined,
+                toDate: range.toDate || undefined,
+              },
+              true,
+            )
+            .pipe(map((res) => res.entries)),
+      ),
+    );
+
+    return this.pdf.renderReport(
+      buildClassificationStatementReport({
+        classificationName: st.classification?.name ?? '',
+        period: this.periodText() || null,
+        totals: st,
+        openingBalance: this.openingBalance(),
+        entries,
+      }),
+    );
+  };
 
   protected applyDates(): void {
     this.pageIndex.set(1);
@@ -182,25 +234,50 @@ export class CapitalClassificationStatementComponent {
       fromDate: this.fromDate() || undefined,
       toDate: this.toDate() || undefined,
     } satisfies DateRange;
-    this.service
-      .getClassificationStatement(
+    forkJoin([
+      this.service.getClassificationStatement(
         id,
         { pageIndex: this.pageIndex(), pageSize: this.pageSize(), ...range },
         force,
+      ),
+      this.loadOpeningBalance(id, range.fromDate, force),
+    ]).subscribe({
+      next: ([res, opening]) => {
+        this.statement.set(res);
+        this.openingBalance.set(opening);
+        this.appliedRange.set(range);
+        this.loading.set(false);
+      },
+      error: (err: ApiError) => {
+        const msg = apiErrorToMessage(err, 'تعذّر تحميل كشف حساب التصنيف');
+        this.statement.set(null);
+        this.openingBalance.set(null);
+        this.error.set(msg);
+        this.loading.set(false);
+        this.toast.error(msg);
+      },
+    });
+  }
+
+  /**
+   * Net of every movement before `fromDate` (the period's opening balance).
+   * Best-effort: a failure hides the figure instead of failing the statement.
+   */
+  private loadOpeningBalance(
+    id: number,
+    fromDate: string | undefined,
+    force: boolean,
+  ): Observable<number | null> {
+    if (!fromDate) return of(null);
+    return this.service
+      .getClassificationStatement(
+        id,
+        { pageIndex: 1, pageSize: 1, toDate: dayBefore(fromDate) },
+        force,
       )
-      .subscribe({
-        next: (res) => {
-          this.statement.set(res);
-          this.appliedRange.set(range);
-          this.loading.set(false);
-        },
-        error: (err: ApiError) => {
-          const msg = apiErrorToMessage(err, 'تعذّر تحميل كشف حساب التصنيف');
-          this.statement.set(null);
-          this.error.set(msg);
-          this.loading.set(false);
-          this.toast.error(msg);
-        },
-      });
+      .pipe(
+        map((res) => res.netBalance ?? 0),
+        catchError(() => of(null)),
+      );
   }
 }
