@@ -79,6 +79,11 @@ export interface DashboardClientsQuery {
   search?: string;
   /** When true, restrict the result set to overdue clients only. */
   onlyOverdue?: boolean;
+  /**
+   * The API hides clients whose contracts are all cash unless this is `true`.
+   * The installment-clients screen keeps the default; pickers opt in.
+   */
+  includeCashOnly?: boolean;
 }
 
 /**
