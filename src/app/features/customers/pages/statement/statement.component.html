@@ -149,9 +149,7 @@
           <td>
             <div class="row-actions">
               <button class="btn btn-sm btn-bl" (click)="openDetails(row)">التفاصيل</button>
-              @if (!isCashContract(row.paymentType)) {
-                <button class="btn btn-sm" (click)="editContract(row)">تعديل</button>
-              }
+              <button class="btn btn-sm" (click)="editContract(row)">تعديل</button>
               <button
                 class="btn btn-sm btn-re"
                 [disabled]="isContractActionPending(row.id, 'cancel')"

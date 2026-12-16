@@ -1,0 +1,268 @@
+<!-- ── PAGE HEADER ── -->
+<div class="pgh">
+  <div>
+    <div class="pgt">جدول المساهمين</div>
+    <div class="pgs">حساب أرباح الشراكة وسحوبات الوسيط وصاحب المال</div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+    <label class="pl-treasury">
+      <span class="pl-lbl">الخزنة</span>
+      <select
+        class="form-select form-select-sm"
+        [ngModel]="links().treasuryId"
+        (ngModelChange)="setTreasury($event)"
+      >
+        <option [ngValue]="null" disabled>اختر الخزنة…</option>
+        @for (t of treasuries(); track t.id) {
+        <option [ngValue]="t.id">{{ t.name }}</option>
+        }
+      </select>
+    </label>
+    @if (isLinked()) {
+    <button
+      type="button"
+      class="btn btn-sm"
+      [disabled]="loadingLedger()"
+      (click)="reloadLedger()"
+      title="تحديث الأرصدة من السيرفر"
+    >
+      تحديث
+    </button>
+    <button
+      type="button"
+      class="btn btn-sm pl-btn-unlink"
+      (click)="unlink()"
+      title="فكّ الربط وبدء شراكة جديدة (لا يحذف الحسابات من السيرفر)"
+    >
+      فكّ الربط
+    </button>
+    }
+  </div>
+</div>
+
+<!-- ════════ القسم 1: بيانات الشراكة ════════ -->
+<div class="card pl-card">
+  <div class="pl-card-head">القسم 1 · بيانات الشراكة</div>
+
+  <div class="pl-grid">
+    <label class="pl-field">
+      <span class="pl-lbl">اسم صاحب المال</span>
+      <input type="text" class="form-control" placeholder="مثال: أيمن"
+        [ngModel]="terms().ownerName" (ngModelChange)="updateTerm('ownerName', $event)" />
+    </label>
+    <label class="pl-field">
+      <span class="pl-lbl">اسم الوسيط</span>
+      <input type="text" class="form-control" placeholder="مثال: حمادة"
+        [ngModel]="terms().brokerName" (ngModelChange)="updateTerm('brokerName', $event)" />
+    </label>
+    <label class="pl-field">
+      <span class="pl-lbl">اسم المشغّل</span>
+      <input type="text" class="form-control" placeholder="مثال: أحمد"
+        [ngModel]="terms().operatorName" (ngModelChange)="updateTerm('operatorName', $event)" />
+    </label>
+    <label class="pl-field">
+      <span class="pl-lbl">رأس المال</span>
+      <input type="number" inputmode="numeric" min="0" class="form-control pl-num" placeholder="100,000"
+        [ngModel]="terms().capital || null" (ngModelChange)="updateTerm('capital', toNumber($event))" />
+    </label>
+    <label class="pl-field">
+      <span class="pl-lbl">نسبة الربح %</span>
+      <input type="number" inputmode="decimal" min="0" max="100" class="form-control pl-num" placeholder="30"
+        [ngModel]="terms().profitPercent || null" (ngModelChange)="updateTerm('profitPercent', toNumber($event))" />
+    </label>
+    <label class="pl-field">
+      <span class="pl-lbl">نسبة عمولة الوسيط %</span>
+      <input type="number" inputmode="decimal" min="0" max="100" class="form-control pl-num" placeholder="10"
+        [ngModel]="terms().brokerCommissionPercent || null"
+        (ngModelChange)="updateTerm('brokerCommissionPercent', toNumber($event))" />
+    </label>
+  </div>
+
+  <!-- computed figures -->
+  <div class="pl-calc">
+    <div class="pl-calc-cell">
+      <div class="pl-calc-lbl">إجمالي الربح</div>
+      <div class="pl-calc-val">{{ totalProfit() | number: '1.0-0' }}</div>
+      <div class="pl-calc-sub">رأس المال × نسبة الربح</div>
+    </div>
+    <div class="pl-calc-cell">
+      <div class="pl-calc-lbl">عمولة {{ brokerLabel() }} (الوسيط)</div>
+      <div class="pl-calc-val pl-amber">{{ brokerCommission() | number: '1.0-0' }}</div>
+      <div class="pl-calc-sub">إجمالي الربح × نسبة العمولة</div>
+    </div>
+    <div class="pl-calc-cell">
+      <div class="pl-calc-lbl">صافي ربح {{ ownerLabel() }} (صاحب المال)</div>
+      <div class="pl-calc-val pl-green">{{ ownerNetProfit() | number: '1.0-0' }}</div>
+      <div class="pl-calc-sub">إجمالي الربح − عمولة الوسيط</div>
+    </div>
+  </div>
+
+  <!-- seed / resync -->
+  <div class="pl-seed">
+    <div class="pl-seed-info">
+      @if (!isLinked()) {
+      <span>اضغط لربط الحسابات وتمهيد الأرصدة الافتتاحية على السيرفر (عمولة الوسيط وصافي ربح صاحب المال).</span>
+      } @else if (needsResync()) {
+      <span class="pl-warn">الأرقام تغيّرت عن آخر تمهيد — اضغط «تحديث الأرصدة» لتسوية الفرق على السيرفر.</span>
+      } @else {
+      <span class="pl-ok">الحسابات مربوطة والأرصدة محدّثة.</span>
+      }
+    </div>
+    <button
+      type="button"
+      class="btn btn-sm pl-btn-primary"
+      [disabled]="seeding() || (isLinked() && !needsResync())"
+      (click)="seedOrResync()"
+    >
+      @if (seeding()) { جارٍ الحفظ… }
+      @else if (!isLinked()) { ربط الحسابات وتمهيد الأرصدة }
+      @else { تحديث الأرصدة }
+    </button>
+  </div>
+</div>
+
+<!-- ════════ القسم 2: حسابات السحب والعمولات ════════ -->
+<div class="card pl-card">
+  <div class="pl-card-head">
+    القسم 2 · حسابات السحب والعمولات
+    @if (loadingLedger()) {
+    <span class="pl-loading">
+      <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      جارٍ التحميل…
+    </span>
+    }
+  </div>
+
+  @if (!isLinked()) {
+  <div class="pl-empty-state">
+    مهّد الأرصدة من القسم 1 أولاً لربط حسابات الوسيط وصاحب المال وتفعيل السحب.
+  </div>
+  } @else {
+
+  <!-- net-balance cards (server) -->
+  <div class="pl-balances">
+    <div class="pl-bal" [class.pl-bal--neg]="(brokerBalance() ?? 0) < 0">
+      <div class="pl-bal-lbl">صافي رصيد {{ brokerLabel() }} (الوسيط)</div>
+      <div class="pl-bal-val">{{ (brokerBalance() ?? 0) | number: '1.0-0' }}</div>
+      <div class="pl-bal-sub">إجمالي المسحوب {{ brokerWithdrawn() | number: '1.0-0' }}</div>
+    </div>
+    <div class="pl-bal" [class.pl-bal--neg]="(ownerBalance() ?? 0) < 0">
+      <div class="pl-bal-lbl">صافي رصيد {{ ownerLabel() }} (صاحب المال)</div>
+      <div class="pl-bal-val">{{ (ownerBalance() ?? 0) | number: '1.0-0' }}</div>
+      <div class="pl-bal-sub">إجمالي المسحوب {{ ownerWithdrawn() | number: '1.0-0' }}</div>
+    </div>
+    <div class="pl-bal pl-bal--total">
+      <div class="pl-bal-lbl">إجمالي المسحوبات</div>
+      <div class="pl-bal-val">{{ totalWithdrawn() | number: '1.0-0' }}</div>
+      <div class="pl-bal-sub">من جميع الحسابات</div>
+    </div>
+  </div>
+
+  <!-- withdrawal entry forms -->
+  <div class="pl-entries">
+    <!-- broker -->
+    <div class="pl-entry">
+      <div class="pl-entry-title">سحب من حساب {{ brokerLabel() }} (الوسيط)</div>
+      <div class="pl-entry-row">
+        <label class="pl-field">
+          <span class="pl-lbl">المبلغ المسحوب</span>
+          <input type="number" inputmode="numeric" min="1" class="form-control pl-num" placeholder="0"
+            [ngModel]="brokerAmount()" (ngModelChange)="brokerAmount.set($event)" />
+        </label>
+        <label class="pl-field">
+          <span class="pl-lbl">تاريخ العملية</span>
+          <input type="date" class="form-control" [ngModel]="brokerDate()" (ngModelChange)="brokerDate.set($event)" />
+        </label>
+        <label class="pl-field pl-field--grow">
+          <span class="pl-lbl">ملاحظة (اختياري)</span>
+          <input type="text" class="form-control" placeholder="ملاحظة"
+            [ngModel]="brokerNote()" (ngModelChange)="brokerNote.set($event)" />
+        </label>
+        <button type="button" class="btn btn-sm pl-btn-add" [disabled]="withdrawingBroker()"
+          (click)="addWithdrawal(LedgerParty.Broker)">
+          {{ withdrawingBroker() ? '...' : '+ تسجيل سحب' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- owner -->
+    <div class="pl-entry">
+      <div class="pl-entry-title">سحب من عمولة {{ ownerLabel() }} (صاحب المال)</div>
+      <div class="pl-entry-row">
+        <label class="pl-field">
+          <span class="pl-lbl">المبلغ المسحوب</span>
+          <input type="number" inputmode="numeric" min="1" class="form-control pl-num" placeholder="0"
+            [ngModel]="ownerAmount()" (ngModelChange)="ownerAmount.set($event)" />
+        </label>
+        <label class="pl-field">
+          <span class="pl-lbl">تاريخ العملية</span>
+          <input type="date" class="form-control" [ngModel]="ownerDate()" (ngModelChange)="ownerDate.set($event)" />
+        </label>
+        <label class="pl-field pl-field--grow">
+          <span class="pl-lbl">ملاحظة (اختياري)</span>
+          <input type="text" class="form-control" placeholder="ملاحظة"
+            [ngModel]="ownerNote()" (ngModelChange)="ownerNote.set($event)" />
+        </label>
+        <button type="button" class="btn btn-sm pl-btn-add" [disabled]="withdrawingOwner()"
+          (click)="addWithdrawal(LedgerParty.Owner)">
+          {{ withdrawingOwner() ? '...' : '+ تسجيل سحب' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- history table -->
+  <div class="pl-table-head">سجل العمليات</div>
+  <div class="pl-table-wrap">
+    <table class="pl-table">
+      <thead>
+        <tr>
+          <th>التاريخ</th>
+          <th>الحساب</th>
+          <th>العملية</th>
+          <th class="pl-ta-end">المبلغ</th>
+          <th class="pl-ta-end">الرصيد بعد العملية</th>
+          <th>ملاحظة</th>
+          <th class="pl-ta-center">حذف</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.voucherId) {
+        <tr>
+          <td>{{ row.date }}</td>
+          <td>
+            <span class="pl-badge"
+              [class.pl-badge--broker]="row.party === LedgerParty.Broker"
+              [class.pl-badge--owner]="row.party === LedgerParty.Owner">
+              {{ partyLabel(row.party) }}
+            </span>
+          </td>
+          <td>
+            <span class="pl-op" [class.pl-op--out]="row.isWithdrawal" [class.pl-op--in]="!row.isWithdrawal">
+              {{ row.isWithdrawal ? 'سحب' : 'إيداع' }}
+            </span>
+          </td>
+          <td class="pl-ta-end pl-num-cell">{{ row.amount | number: '1.0-0' }}</td>
+          <td class="pl-ta-end pl-num-cell" [class.pl-neg]="row.balanceAfter < 0">
+            {{ row.balanceAfter | number: '1.0-0' }}
+          </td>
+          <td class="pl-note-cell">{{ row.notes || '—' }}</td>
+          <td class="pl-ta-center">
+            @if (row.deletable) {
+            <button type="button" class="btn btn-sm pl-btn-del" title="حذف وإرجاع المبلغ للرصيد"
+              (click)="deleteRow(row)">حذف</button>
+            } @else {
+            <span class="pl-dash">—</span>
+            }
+          </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="7" class="pl-empty">لا توجد عمليات مسجّلة بعد</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  }
+</div>
