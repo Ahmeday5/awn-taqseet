@@ -183,6 +183,15 @@ export const NAV_SECTIONS: NavSection[] = [
         hideForRoles: ['Representative'],
       },
       {
+        id: 'partnership-ledger',
+        label: 'جدول المساهمين',
+        route: '/treasury/partnership-ledger',
+        icon: 'users',
+        requiredAnyPermission: [PERMISSIONS.treasuryView],
+        // Owners-only — never shown to a Representative.
+        hideForRoles: ['Representative'],
+      },
+      {
         id: 'capital-classifications',
         label: 'تصنيفات رأس المال',
         route: '/treasury/shareholders/classifications',

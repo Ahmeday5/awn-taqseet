@@ -29,6 +29,16 @@ export const treasuryRoutes: Routes = [
       ),
   },
   {
+    // Standalone partnership profit/withdrawal calculator ("جدول المساهمين").
+    // Client-side only (localStorage) — distinct from the shareholders registry.
+    path: 'partnership-ledger',
+    canActivate: [denyRolesGuard(['Representative'])],
+    loadComponent: () =>
+      import('./pages/partnership-ledger/partnership-ledger.component').then(
+        (m) => m.PartnershipLedgerComponent
+      ),
+  },
+  {
     path: 'shareholders/classifications',
     canActivate: [
       denyRolesGuard(['Representative']),

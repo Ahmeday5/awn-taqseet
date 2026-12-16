@@ -1,0 +1,411 @@
+:host {
+  display: block;
+}
+
+/* ── header treasury picker ── */
+.pl-treasury {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+
+  .form-select {
+    min-width: 170px;
+  }
+}
+
+/* ── seed / resync bar ── */
+.pl-seed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--brd);
+}
+
+.pl-seed-info {
+  font-size: 11px;
+  color: var(--txt2);
+  flex: 1 1 240px;
+}
+
+.pl-warn {
+  color: var(--am);
+  font-weight: 600;
+}
+.pl-ok {
+  color: var(--gr);
+  font-weight: 600;
+}
+
+.pl-btn-primary {
+  background: var(--bl);
+  color: #fff;
+  border-color: var(--bl);
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background: var(--bl-d);
+    border-color: var(--bl-d);
+    color: #fff;
+  }
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+/* ── loading + empty states ── */
+.pl-loading {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--txt2);
+  margin-inline-start: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pl-empty-state {
+  padding: 26px 16px;
+  text-align: center;
+  color: var(--txt3);
+  font-size: 12px;
+  background: var(--bg);
+  border: 1px dashed var(--brd);
+  border-radius: var(--rl);
+}
+
+/* ── operation badge ── */
+.pl-op {
+  font-size: 11px;
+  font-weight: 700;
+}
+.pl-op--out {
+  color: var(--re);
+}
+.pl-op--in {
+  color: var(--gr);
+}
+
+.pl-dash {
+  color: var(--txt3);
+}
+
+.pl-btn-unlink {
+  color: var(--re);
+  border-color: var(--brd2);
+
+  &:hover {
+    background: var(--re-l);
+    border-color: var(--re);
+    color: var(--re);
+  }
+}
+
+.pl-card {
+  padding: 16px;
+}
+
+.pl-card-head {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--bl);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--brd);
+}
+
+/* ── inputs grid (Section 1) ── */
+.pl-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+
+  @media (max-width: 760px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+}
+
+.pl-field--grow {
+  flex: 1 1 180px;
+  min-width: 140px;
+}
+
+.pl-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--txt2);
+}
+
+.pl-num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── computed figures (Section 1) ── */
+.pl-calc {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+
+  @media (max-width: 680px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pl-calc-cell {
+  background: var(--bg3);
+  border: 1px solid var(--brd);
+  border-radius: var(--rl);
+  padding: 12px 14px;
+  text-align: center;
+}
+
+.pl-calc-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--txt2);
+}
+
+.pl-calc-val {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--txt);
+  margin: 4px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-calc-sub {
+  font-size: 10px;
+  color: var(--txt3);
+}
+
+.pl-amber {
+  color: var(--am);
+}
+.pl-green {
+  color: var(--gr);
+}
+
+/* ── balance cards (Section 2) ── */
+.pl-balances {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+
+  @media (max-width: 680px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pl-bal {
+  border: 1px solid var(--brd);
+  border-radius: var(--rl);
+  padding: 13px 15px;
+  background: var(--bg2);
+  border-top: 3px solid var(--te);
+}
+
+.pl-bal--total {
+  border-top-color: var(--bl);
+  background: var(--bl-l);
+}
+
+.pl-bal--neg {
+  border-top-color: var(--re);
+  background: var(--re-l);
+
+  .pl-bal-val {
+    color: var(--re);
+  }
+}
+
+.pl-bal-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--txt2);
+}
+
+.pl-bal-val {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--txt);
+  margin: 4px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-bal-sub {
+  font-size: 10px;
+  color: var(--txt3);
+}
+
+/* ── withdrawal entry forms ── */
+.pl-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.pl-entry {
+  border: 1px solid var(--brd);
+  border-radius: var(--rl);
+  padding: 12px 14px;
+  background: var(--bg);
+}
+
+.pl-entry-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--txt);
+  margin-bottom: 10px;
+}
+
+.pl-entry-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+
+  .pl-field {
+    flex: 0 0 auto;
+    width: 140px;
+  }
+  .pl-field--grow {
+    flex: 1 1 180px;
+    width: auto;
+  }
+}
+
+.pl-btn-add {
+  background: var(--gr);
+  color: #fff;
+  border-color: var(--gr);
+  height: 32px;
+  white-space: nowrap;
+
+  &:hover {
+    background: #3d6644;
+    border-color: #3d6644;
+    color: #fff;
+  }
+}
+
+/* ── history table ── */
+.pl-table-head {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--txt);
+  margin-bottom: 8px;
+}
+
+.pl-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--brd);
+  border-radius: var(--rl);
+}
+
+.pl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+
+  th,
+  td {
+    padding: 9px 12px;
+    text-align: start;
+    border-bottom: 1px solid var(--brd);
+    white-space: nowrap;
+  }
+
+  thead th {
+    background: var(--bg3);
+    font-weight: 700;
+    color: var(--txt2);
+    font-size: 11px;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  tbody tr:hover td {
+    background: var(--bg);
+  }
+}
+
+.pl-ta-end {
+  text-align: end !important;
+}
+.pl-ta-center {
+  text-align: center !important;
+}
+
+.pl-num-cell {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.pl-neg {
+  color: var(--re);
+  font-weight: 700;
+}
+
+.pl-note-cell {
+  color: var(--txt2);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pl-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.pl-badge--broker {
+  background: var(--am-l);
+  color: var(--am);
+}
+
+.pl-badge--owner {
+  background: var(--gr-l);
+  color: var(--gr);
+}
+
+.pl-btn-del {
+  background: var(--re-l);
+  color: var(--re);
+  border-color: transparent;
+  padding: 3px 12px;
+
+  &:hover {
+    background: var(--re);
+    color: #fff;
+    border-color: var(--re);
+  }
+}
+
+.pl-empty {
+  text-align: center !important;
+  color: var(--txt3);
+  padding: 22px !important;
+}
