@@ -237,7 +237,11 @@ export class SubAccountStatementModalComponent {
         .refreshStatement(account.id, { pageIndex, pageSize })
         .pipe(map((s) => s.vouchers)),
     ).pipe(
-      map((rows): PrintConfig<SubAccountVoucher> => {
+      map((unordered): PrintConfig<SubAccountVoucher> => {
+        // Oldest → newest, so the running balance reads top-to-bottom.
+        const rows = [...unordered].sort(
+          (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+        );
         const receipts = rows
           .filter((r) => r.type === VoucherType.Receipt)
           .reduce((s, r) => s + (r.amount ?? 0), 0);
@@ -250,7 +254,7 @@ export class SubAccountStatementModalComponent {
           subtitle: account.name,
           meta: [
             { label: 'رقم الهاتف', value: account.phoneNumber || '—' },
-            { label: 'الرصيد الحالي', value: `${Math.round(account.balance).toLocaleString('ar-EG')} ج.م` },
+            { label: 'الرصيد الحالي', value: formatPrintCurrency(account.balance) },
             { label: 'عدد السندات', value: String(rows.length) },
           ],
           orientation: 'landscape',
@@ -258,21 +262,31 @@ export class SubAccountStatementModalComponent {
             { key: 'date', header: 'التاريخ', align: 'center', format: 'shortDate' },
             serialColumn(rows),
             {
-              key: 'type',
-              header: 'النوع',
-              align: 'center',
-              format: (v) => VOUCHER_TYPE_LABELS[v as VoucherType] ?? String(v),
+              key: (r) => (r.type === VoucherType.Receipt ? r.amount : null),
+              header: 'سند القبض',
+              align: 'end',
+              format: 'currency',
+              bold: true,
+              tone: 'positive',
             },
-            { key: 'amount', header: 'المبلغ', align: 'end', format: 'currency', bold: true },
-            { key: 'balanceAfter', header: 'الرصيد بعد', align: 'end', format: 'currency' },
+            {
+              key: (r) => (r.type === VoucherType.Payment ? r.amount : null),
+              header: 'سند الصرف',
+              align: 'end',
+              format: 'currency',
+              bold: true,
+              tone: 'negative',
+            },
+            { key: 'balanceAfter', header: 'الرصيد بعد', align: 'end', format: 'currency', tone: 'info' },
             { key: 'notes', header: 'ملاحظات', align: 'start' },
           ],
           totals: {
-            label: 'الإجمالي (قبض / صرف)',
-            labelColSpan: 3,
+            label: 'الإجمالي',
+            labelColSpan: 2,
             cells: [
-              `${Math.round(receipts).toLocaleString('ar-EG')} / ${Math.round(payments).toLocaleString('ar-EG')} ج.م`,
-              `${Math.round(account.balance).toLocaleString('ar-EG')} ج.م`,
+              { text: formatPrintCurrency(receipts), tone: 'positive' },
+              { text: formatPrintCurrency(payments), tone: 'negative' },
+              { text: formatPrintCurrency(account.balance), tone: 'info' },
               '',
             ],
           },
