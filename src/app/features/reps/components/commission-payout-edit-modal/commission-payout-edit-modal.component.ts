@@ -20,6 +20,7 @@ import { apiErrorToMessage } from '../../../../core/utils/api-error.util';
 import { TreasuryService } from '../../../treasury/services/treasury.service';
 import { RepsService } from '../../services/reps.service';
 import { CommissionPayoutRow } from '../../models/rep.model';
+import { toTreasuryOption } from '../../../treasury/utils/treasury-lookup.util';
 
 /**
  * Admin: edits a previously recorded commission payout voucher
@@ -76,7 +77,7 @@ export class CommissionPayoutEditModalComponent {
         this.treasuryService.lookup().subscribe({
           next: (list) =>
             this.treasuries.set(
-              list.map((t) => ({ value: t.id, label: t.name })),
+              list.map(toTreasuryOption),
             ),
           error: () => this.treasuries.set([]),
         });

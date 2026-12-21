@@ -29,6 +29,8 @@ import {
   SupplierPaymentResponse,
   SupplierStatementPayment,
 } from '../../models/supplier.model';
+import { toTreasuryOption } from '../../../treasury/utils/treasury-lookup.util';
+import { TreasuryLookupItem } from '../../../treasury/models/treasury-lookup.model';
 
 /**
  * Records a direct payment to a supplier, or edits an existing one when
@@ -72,7 +74,7 @@ export class SupplierPaymentModalComponent {
   // ── state ──
   protected readonly submitting = signal(false);
   protected readonly serverError = signal<string | null>(null);
-  protected readonly treasuries = signal<LookupItem[]>([]);
+  protected readonly treasuries = signal<TreasuryLookupItem[]>([]);
   protected readonly loadingTreasuries = signal(false);
   protected readonly draftAmount = signal(0);
 
@@ -98,7 +100,7 @@ export class SupplierPaymentModalComponent {
 
   /** Keeps the edited payment's treasury selectable even if the lookup omits it. */
   protected readonly treasuryOptions = computed<SearchableSelectOption[]>(() => {
-    const options = this.treasuries().map((t) => ({ value: t.id, label: t.name }));
+    const options = this.treasuries().map(toTreasuryOption);
     const p = this.payment();
     if (p?.treasuryId != null && !options.some((o) => o.value === p.treasuryId)) {
       options.push({ value: p.treasuryId, label: p.treasuryName ?? `#${p.treasuryId}` });
