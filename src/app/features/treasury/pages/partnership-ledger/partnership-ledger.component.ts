@@ -29,6 +29,8 @@ import { LookupItem } from '../../../../core/models/lookup.model';
 import { DialogService } from '../../../../core/services/dialog.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { ApiError } from '../../../../core/models/api-response.model';
+import { TreasuryLookupItem } from '../../models/treasury-lookup.model';
+import { TreasuryLabelPipe } from '../../../../shared/pipes/treasury-label.pipe';
 
 const STORAGE_KEY = 'partnership-ledger-v2';
 const STATEMENT_PAGE_SIZE = 50;
@@ -50,7 +52,7 @@ interface HistoryRow {
   selector: 'app-partnership-ledger',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, FormsModule],
+  imports: [DecimalPipe, FormsModule, TreasuryLabelPipe],
   templateUrl: './partnership-ledger.component.html',
   styleUrl: './partnership-ledger.component.scss',
 })
@@ -69,7 +71,7 @@ export class PartnershipLedgerComponent {
   protected readonly links = signal<PartnershipLinks>({ ...DEFAULT_LINKS });
 
   // ── treasuries dropdown ──
-  protected readonly treasuries = signal<LookupItem[]>([]);
+  protected readonly treasuries = signal<TreasuryLookupItem[]>([]);
 
   // ── server-fetched balances + histories ──
   protected readonly ownerAccount = signal<SubAccount | null>(null);

@@ -25,6 +25,8 @@ import {
   UpdateInstallmentPaymentPayload,
 } from '../../models/client-statement.model';
 import { describeAllocations } from '../../utils/installment-schedule.util';
+import { TreasuryLookupItem } from '../../../treasury/models/treasury-lookup.model';
+import { TreasuryLabelPipe } from '../../../../shared/pipes/treasury-label.pipe';
 
 interface EditPaymentForm {
   amount: number;
@@ -46,7 +48,7 @@ const EMPTY_FORM: EditPaymentForm = { amount: 0, treasuryId: null, date: '', not
   selector: 'app-installment-payment-edit-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ModalComponent, CurrencyArPipe],
+  imports: [FormsModule, ModalComponent, CurrencyArPipe, TreasuryLabelPipe],
   templateUrl: './installment-payment-edit-modal.component.html',
   styleUrl: './installment-payment-edit-modal.component.scss',
 })
@@ -54,7 +56,7 @@ export class InstallmentPaymentEditModalComponent {
   readonly open = input.required<boolean>();
   readonly payment = input<ContractPaymentRow | null>(null);
   /** Same role-scoped list used by the "pay installment" form. */
-  readonly treasuries = input<LookupItem[]>([]);
+  readonly treasuries = input<TreasuryLookupItem[]>([]);
   /** Used to flag partial allocations in the coverage hint. */
   readonly installments = input<ContractInstallmentRow[]>([]);
 
@@ -73,11 +75,18 @@ export class InstallmentPaymentEditModalComponent {
    * The voucher's current treasury may be outside the lookup (e.g. a
    * deactivated one) — keep it selectable so the select doesn't render blank.
    */
-  protected readonly treasuryOptions = computed<LookupItem[]>(() => {
+  protected readonly treasuryOptions = computed<TreasuryLookupItem[]>(() => {
     const list = this.treasuries();
     const p = this.payment();
     if (!p?.treasuryId || list.some((t) => t.id === p.treasuryId)) return list;
-    return [{ id: p.treasuryId, name: p.treasuryName ?? `#${p.treasuryId}` }, ...list];
+    const current: TreasuryLookupItem = {
+      id: p.treasuryId,
+      name: p.treasuryName ?? `#${p.treasuryId}`,
+      type: '',
+      sharedWithAllRepresentatives: false,
+      representativeId: null,
+    };
+    return [current, ...list];
   });
 
   protected readonly coverage = computed(() => {
