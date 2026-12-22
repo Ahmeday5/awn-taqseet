@@ -78,6 +78,7 @@ export function obligationSectionTotals(
   return {
     capital: o.shareholdersCapitalTotal,
     profit: o.profit.totalProfit,
+    deferredProfit: o.deferredProfit,
     suppliers: o.supplierPayablesTotal,
   };
 }

@@ -1,12 +1,9 @@
 <ol class="pb-list" aria-label="تفصيل الأرباح الحالية">
   @for (line of lines(); track line.key) {
-    <li class="pb-line" [class.pb-line--minus]="line.sign < 0">
-      <span class="pb-sign" aria-hidden="true">{{ line.sign > 0 ? '+' : '−' }}</span>
+    <li class="pb-line" [class.pb-line--minus]="line.amount < 0">
+      <span class="pb-sign" aria-hidden="true">+</span>
       <div class="pb-text">
-        <span class="pb-label">
-          <span class="visually-hidden">{{ line.sign > 0 ? 'يُضاف' : 'يُخصم' }}:</span>
-          {{ line.label }}
-        </span>
+        <span class="pb-label">{{ line.label }}</span>
         <span class="pb-hint">{{ line.hint }}</span>
         <span class="pb-bar" aria-hidden="true">
           <span class="pb-bar__fill" [style.width.%]="line.weight"></span>
@@ -16,6 +13,17 @@
     </li>
   }
 </ol>
+
+@if (profit().representatives.length) {
+  <ul class="pb-reps" aria-label="أرباح المناديب">
+    @for (rep of profit().representatives; track rep.representativeId) {
+      <li class="pb-rep">
+        <span>{{ rep.representativeName }}</span>
+        <span class="pb-rep__amount" [class.is-neg]="rep.amount < 0">{{ rep.amount | moneyAr }}</span>
+      </li>
+    }
+  </ul>
+}
 
 <div class="pb-total" [class.pb-total--loss]="profit().totalProfit < 0">
   <span class="pb-sign" aria-hidden="true">=</span>

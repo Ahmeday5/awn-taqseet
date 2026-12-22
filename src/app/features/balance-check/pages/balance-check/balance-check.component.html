@@ -152,6 +152,18 @@
       </app-balance-section>
 
       <app-balance-section
+        [meta]="obligationMeta.deferredProfit"
+        [amount]="d.obligations.deferredProfit"
+        [share]="share(d.obligations.deferredProfit, d.obligations.total)"
+        [caption]="cap.deferredProfit"
+      >
+        <p class="mb-0" style="font-size:11px;color:var(--txt2);line-height:1.8">
+          الأقساط المتبقية تظهر في الأصول بقيمتها الكاملة، بينما الأرباح الحالية فيها الربح المحقق فقط —
+          لذلك يظهر الربح غير المحقق هنا كبند مستقل حتى يتوازن الميزان.
+        </p>
+      </app-balance-section>
+
+      <app-balance-section
         [meta]="obligationMeta.suppliers"
         [amount]="d.obligations.supplierPayablesTotal"
         [share]="share(d.obligations.supplierPayablesTotal, d.obligations.total)"

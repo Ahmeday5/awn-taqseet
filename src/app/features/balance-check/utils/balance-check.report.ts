@@ -57,9 +57,9 @@ export function buildBalanceCheckReport(
 
     const terms = PROFIT_LINES.map<BalanceReportRow>((line) => ({
       side: '',
-      item: `${line.sign > 0 ? '+' : '−'} ${line.label}`,
+      item: `+ ${line.label}`,
       detail: line.hint,
-      amount: line.sign * dto.obligations.profit[line.key],
+      amount: dto.obligations.profit[line.key],
     }));
     return [row, ...terms];
   });

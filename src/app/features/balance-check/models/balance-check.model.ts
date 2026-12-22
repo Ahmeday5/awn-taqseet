@@ -69,8 +69,10 @@ export function isCompanyShareholderLine(row: BalanceShareholderDto): boolean {
 }
 
 /**
- * `totalProfit = grossContractsProfit + revenues - expenses
- *               - distributedProfit - representativeCommission`
+ * Current profits still held:
+ * `totalProfit = profitsTreasury + companyProfitsTreasury + representativesProfits`
+ * — the same figure as the profits screen; never clamped (may be negative).
+ * The first five fields are informational only.
  */
 export interface BalanceProfitDto {
   grossContractsProfit: number;
@@ -79,6 +81,19 @@ export interface BalanceProfitDto {
   distributedProfit: number;
   representativeCommission: number;
   totalProfit: number;
+  /** Unsettled profits (company + shareholders pending shares). */
+  profitsTreasury: number;
+  /** Company profits treasury (the company balance). */
+  companyProfitsTreasury: number;
+  /** Σ unpaid representative commissions — negative when overpaid. */
+  representativesProfits: number;
+  representatives: BalanceRepresentativeProfitDto[];
+}
+
+export interface BalanceRepresentativeProfitDto {
+  representativeId: number;
+  representativeName: string;
+  amount: number;
 }
 
 export interface BalanceSupplierDto {
@@ -89,13 +104,19 @@ export interface BalanceSupplierDto {
 }
 
 export interface BalanceObligationsDto {
-  /** Shareholders' capital + the company balance. */
+  /** Shareholders' capital only — the company balance now lives in `profit.companyProfitsTreasury`. */
   shareholdersCapitalTotal: number;
-  /** Starts with the company line (`id: 0`), then the real shareholders. */
+  /** Real shareholders only (older builds also prepended a company line, `id: 0`). */
   shareholders: BalanceShareholderDto[];
-  /** The company balance alone (already inside the total and the list). */
+  /** The company balance — display only, already inside `profit.totalProfit`; never add it to a total. */
   companyBalance: number;
   profit: BalanceProfitDto;
+  /**
+   * Unrealised profit inside the remaining installments (contract margin +
+   * representative commission), plus any uncovered below-cost sale loss.
+   * Part of `total`.
+   */
+  deferredProfit: number;
   supplierPayablesTotal: number;
   suppliers: BalanceSupplierDto[];
   total: number;

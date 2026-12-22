@@ -37,20 +37,19 @@
             {{ t.shareholdersPendingShare | amountAr }}
           </dd>
         </div>
-        <button type="button" class="pt-details" (click)="detailsOpen.set(true)">
-          تفاصيل
-          <span class="pt-details-count">({{ t.shareholders.length }} مساهم)</span>
-        </button>
-      </div>
-
-      <!-- خزنة أرباح الشركة -->
-      <div class="pt-group">
-        <div class="pt-item">
-          <dt>
-            خزنة أرباح الشركة
-            <app-profit-info field="CompanyProfitsTreasury" />
-          </dt>
-          <dd [class.pt-loss]="t.companyProfitsTreasury < 0">{{ t.companyProfitsTreasury | amountAr }}</dd>
+        <div class="pt-actions">
+          <button type="button" class="pt-details" (click)="detailsOpen.set(true)">
+            تفاصيل
+            <span class="pt-details-count">({{ t.shareholders.length }} مساهم)</span>
+          </button>
+          <ng-container *appHasPermission="PERMS.vouchersFullAccess">
+            <button type="button" class="pt-details" (click)="voucherDirection.set('Receipt')">
+              + إيداع
+            </button>
+            <button type="button" class="pt-details" (click)="voucherDirection.set('Payment')">
+              − سحب
+            </button>
+          </ng-container>
         </div>
       </div>
 
@@ -63,12 +62,6 @@
           </dt>
           <dd [class.pt-loss]="t.companyTotalProfit < 0">{{ t.companyTotalProfit | amountAr }}</dd>
         </div>
-        <p class="pt-note">
-          خزنة أرباح الشركة
-          <span class="pt-note-num" [class.pt-loss]="t.companyProfitsTreasury < 0">{{ t.companyProfitsTreasury | amountAr }}</span>
-          + حصة الشركة غير المسواة
-          <span class="pt-note-num" [class.pt-loss]="t.companyPendingShare < 0">{{ t.companyPendingShare | amountAr }}</span>
-        </p>
       </div>
     }
 
@@ -106,4 +99,10 @@
       <app-profit-shareholders-table [rows]="t.shareholders" [columns]="shareholderColumns" />
     }
   </app-modal>
+
+  <app-profits-treasury-voucher-modal
+    [direction]="voucherDirection()"
+    [available]="t.companyPendingShare"
+    (closed)="voucherDirection.set(null)"
+  />
 }

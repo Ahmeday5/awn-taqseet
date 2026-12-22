@@ -44,6 +44,7 @@ import {
   ProfitSettlementPreviewQuery,
   ProfitSettlementRow,
   ProfitSettlementsQuery,
+  ProfitRoundingFixResult,
 } from '../models/profit-settlement.model';
 import {
   CapitalizeAllProfitsPayload,
@@ -207,6 +208,23 @@ export class ShareholdersService {
     return this.api.post<ProfitSettlement>(
       API_ENDPOINTS.shareholders.profitSettlement,
       payload,
+      {
+        context: withInlineHandling(
+          withCacheInvalidate(MONEY_WRITE_SCOPES),
+        ),
+      },
+    );
+  }
+
+  /**
+   * Admin maintenance: books sub-1.00 rounding residue left in the profits
+   * treasury against the company balance. Idempotent; amounts ≥ 1.00 are
+   * left untouched and returned as `NeedsReview`.
+   */
+  fixSettlementRounding(): Observable<ProfitRoundingFixResult> {
+    return this.api.post<ProfitRoundingFixResult>(
+      API_ENDPOINTS.shareholders.profitSettlementFixRounding,
+      {},
       {
         context: withInlineHandling(
           withCacheInvalidate(MONEY_WRITE_SCOPES),

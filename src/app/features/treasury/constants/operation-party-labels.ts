@@ -36,6 +36,21 @@ export const OPERATION_REFERENCE_BADGE: Readonly<Record<string, BadgeType>> = {
   CompanyCapitalAdjustment: 'purple',
 };
 
+/**
+ * Operations whose "الجهة" is the source document itself rather than the
+ * company account (`referenceType` → label). Takes precedence over `partyType`.
+ */
+const OPERATION_REFERENCE_PARTY: Readonly<Record<string, { text: string; type: BadgeType }>> = {
+  Revenue: { text: 'إيرادات', type: 'ok' },
+  Expense: { text: 'مصروفات', type: 'bad' },
+};
+
+export function operationReferenceParty(op: {
+  referenceType: string;
+}): { text: string; type: BadgeType } | null {
+  return OPERATION_REFERENCE_PARTY[op.referenceType] ?? null;
+}
+
 /** Shown on edit/delete buttons of operations owned by another screen. */
 export const OPERATION_LOCKED_HINT = 'هذه العملية تُعدَّل من شاشتها الأصلية';
 

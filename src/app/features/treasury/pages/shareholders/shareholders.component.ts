@@ -15,6 +15,7 @@ import {
   Shareholder,
   ShareholdersSummary,
 } from '../../models/shareholder.model';
+import { ProfitRoundingFixResult } from '../../models/profit-settlement.model';
 import {
   ProfitSettlement,
   ProfitSettlementPreview,
@@ -28,6 +29,7 @@ import { ReinvestAllDistributedProfitsModalComponent } from '../../components/re
 import { ShareholderStatementModalComponent } from '../../components/shareholder-statement-modal/shareholder-statement-modal.component';
 import { CompanyProfitStatementModalComponent } from '../../components/company-profit-statement-modal/company-profit-statement-modal.component';
 import { CompanyBalanceModalComponent } from '../../components/company-balance-modal/company-balance-modal.component';
+import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 
 import { PaginationComponent } from '../../../../shared/components/pagination/pagination.component';
 import { CurrencyArPipe } from '../../../../shared/pipes/currency-ar.pipe';
@@ -54,6 +56,7 @@ const REFETCH_DEBOUNCE_MS = 300;
     DecimalPipe,
     RouterLink,
     CompanyBalanceModalComponent,
+    ModalComponent,
     ShareholderFormModalComponent,
     ProfitDistributionModalComponent,
     ProfitSettlementDetailsModalComponent,
@@ -100,6 +103,8 @@ export class ShareholdersComponent {
   );
   protected readonly loading = signal(false);
   protected readonly isPrinting = signal(false);
+  protected readonly fixingRounding = signal(false);
+  protected readonly roundingFix = signal<ProfitRoundingFixResult | null>(null);
 
   // ── filters ──
   protected readonly searchTerm = signal('');
@@ -617,5 +622,38 @@ export class ShareholdersComponent {
 
   protected closeCompanyStatement(): void {
     this.companyStatementOpen.set(false);
+  }
+
+  /** Admin maintenance — zeroes sub-1.00 rounding residue in the profits treasury. Idempotent. */
+  protected async runFixRounding(): Promise<void> {
+    if (this.fixingRounding()) return;
+    const ok = await this.dialog.confirm({
+      title: 'تسوية فروق التقريب',
+      message:
+        'سيتم تصفية فروق التقريب الصغيرة (أقل من 1.00) المتبقية في خزنة الأرباح على حساب الشركة. ' +
+        'المبالغ الأكبر لا تُلمس وتُعرض للمراجعة. العملية آمنة ويمكن تكرارها. هل تريد المتابعة؟',
+      confirmText: 'تنفيذ التسوية',
+      cancelText: 'إلغاء',
+      type: 'warning',
+    });
+    if (!ok) return;
+
+    this.fixingRounding.set(true);
+    this.service.fixSettlementRounding().subscribe({
+      next: (r) => {
+        this.fixingRounding.set(false);
+        if (r.status === 'NeedsReview') {
+          this.roundingFix.set(r);
+          return;
+        }
+        const msg = r.message || (r.applied ? 'تمت تسوية فروق التقريب' : 'لا توجد فروق تقريب');
+        if (r.applied) this.toast.success(msg);
+        else this.toast.info(msg);
+      },
+      error: (err: ApiError) => {
+        this.fixingRounding.set(false);
+        this.toast.error(err.message || 'تعذّر تسوية فروق التقريب');
+      },
+    });
   }
 }

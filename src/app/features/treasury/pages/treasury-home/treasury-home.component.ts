@@ -52,6 +52,7 @@ import {
   OPERATION_REFERENCE_BADGE,
   OPERATION_REFERENCE_LABELS,
   operationMutationError,
+  operationReferenceParty,
   isInstallmentOperation,
 } from '../../constants/operation-party-labels';
 import { decodeJwt } from '../../../../core/utils/jwt.util';
@@ -382,7 +383,8 @@ export class TreasuryHomeComponent implements OnInit {
       : this.treasuryService.list();
     stream$.subscribe({
       next: (list) => {
-        this.treasuries.set(list ?? []);
+        // Company-profits treasury is hidden from this screen (display only; it still exists server-side).
+        this.treasuries.set((list ?? []).filter((t) => t.type !== TreasuryType.CompanyProfits));
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
@@ -679,6 +681,8 @@ export class TreasuryHomeComponent implements OnInit {
     return partyDisplayName(op.partyName, op.referenceType);
   }
 
+  protected readonly referenceParty = operationReferenceParty;
+
   protected partyLabel(op: TreasuryOperation): string {
     return op.partyType ? (OPERATION_PARTY_LABELS[op.partyType] ?? op.partyType) : '';
   }
@@ -797,7 +801,9 @@ export class TreasuryHomeComponent implements OnInit {
               key: 'partyName',
               header: 'الجهة',
               align: 'start',
-              format: (_, row) => partyDisplayName(row.partyName, row.referenceType),
+              format: (_, row) =>
+                operationReferenceParty(row)?.text ??
+                partyDisplayName(row.partyName, row.referenceType),
             },
             { key: 'description', header: 'الوصف', align: 'start' },
             {

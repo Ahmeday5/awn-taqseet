@@ -83,19 +83,27 @@ describe('balance-check utils', () => {
     expect(segments[0].share).toBe(50);
   });
 
-  it('buildProfitLines signs deductions and scales bars to the largest term', () => {
+  it('buildProfitLines lists the three held-profit terms scaled to the largest', () => {
     const lines = buildProfitLines({
-      grossContractsProfit: 1000,
-      revenues: 200,
-      expenses: 100,
-      distributedProfit: 500,
+      grossContractsProfit: 0,
+      revenues: 0,
+      expenses: 0,
+      distributedProfit: 0,
       representativeCommission: 0,
-      totalProfit: 600,
+      totalProfit: 1500,
+      profitsTreasury: 1000,
+      companyProfitsTreasury: 500,
+      representativesProfits: 0,
+      representatives: [],
     });
 
-    expect(lines.map((l) => l.sign)).toEqual([1, 1, -1, -1, -1]);
+    expect(lines.map((l) => l.key)).toEqual([
+      'profitsTreasury',
+      'companyProfitsTreasury',
+      'representativesProfits',
+    ]);
     expect(lines[0].weight).toBe(100);
-    expect(lines[3].weight).toBe(50);
-    expect(lines[4].weight).toBe(0);
+    expect(lines[1].weight).toBe(50);
+    expect(lines[2].weight).toBe(0);
   });
 });
