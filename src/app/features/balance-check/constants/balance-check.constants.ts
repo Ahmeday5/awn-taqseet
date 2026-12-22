@@ -10,7 +10,7 @@ export type AssetSectionKey =
   | 'inventory'
   | 'subAccounts';
 
-export type ObligationSectionKey = 'capital' | 'profit' | 'suppliers';
+export type ObligationSectionKey = 'capital' | 'profit' | 'deferredProfit' | 'suppliers';
 
 export type BalanceSectionKey = AssetSectionKey | ObligationSectionKey;
 
@@ -57,15 +57,23 @@ export const OBLIGATION_SECTIONS: Readonly<
 > = {
   capital: {
     title: 'رأس مال الشركاء',
-    description: 'إجمالي مساهمات الشركاء في رأس المال',
+    description: 'إجمالي مساهمات الشركاء في رأس المال — رصيد الشركة محسوب ضمن الأرباح الحالية',
     icon: 'hand-coin',
     tone: 'te',
   },
   profit: {
     title: 'الأرباح الحالية',
-    description: 'الأرباح غير الموزعة بعد المصروفات والعمولات',
+    description: 'الأرباح الموجودة فعليًا ولم تُصرف بعد: خزنة الأرباح + أرباح الشركة + أرباح المناديب',
     icon: 'chart',
     tone: 'gr',
+  },
+  deferredProfit: {
+    title: 'الأرباح المؤجلة',
+    description:
+      'ربح العقود الذي لم يُحصَّل بعد — الجزء المتضمَّن في الأقساط المتبقية من ربح العقد وعمولة المندوب، ' +
+      'ويشمل خسارة أي بيع تحت التكلفة لم تتحملها الخزائن',
+    icon: 'file-invoice',
+    tone: 'am',
   },
   suppliers: {
     title: 'مستحقات الموردين',
@@ -75,48 +83,37 @@ export const OBLIGATION_SECTIONS: Readonly<
   },
 };
 
+export type ProfitLineKey = Extract<
+  keyof BalanceProfitDto,
+  'profitsTreasury' | 'companyProfitsTreasury' | 'representativesProfits'
+>;
+
 export interface ProfitLineMeta {
-  readonly key: Exclude<keyof BalanceProfitDto, 'totalProfit'>;
+  readonly key: ProfitLineKey;
   readonly label: string;
   readonly hint: string;
-  /** `+1` adds to net profit, `-1` is deducted from it. */
-  readonly sign: 1 | -1;
 }
 
 /**
- * Net-profit equation, in reading order:
- *   contracts profit + revenues − expenses − distributed − commissions
+ * Current-profits composition, in reading order (every term is added; a
+ * term may itself be negative):
+ *   profits treasury + company profits + representatives' profits
  */
 export const PROFIT_LINES: ReadonlyArray<ProfitLineMeta> = [
   {
-    key: 'grossContractsProfit',
-    label: 'أرباح العقود',
-    hint: 'إجمالي هامش الربح على عقود التقسيط',
-    sign: 1,
+    key: 'profitsTreasury',
+    label: 'خزنة الأرباح',
+    hint: 'حصة الشركة وحصة المساهمين التي لم تُسوَّ بعد',
   },
   {
-    key: 'revenues',
-    label: 'الإيرادات',
-    hint: 'الإيرادات الأخرى المسجلة',
-    sign: 1,
+    key: 'companyProfitsTreasury',
+    label: 'أرباح الشركة',
+    hint: 'رصيد الشركة من الأرباح المسوّاة ولم يُسحب',
   },
   {
-    key: 'expenses',
-    label: 'المصروفات',
-    hint: 'المصروفات التشغيلية',
-    sign: -1,
-  },
-  {
-    key: 'distributedProfit',
-    label: 'الموزع',
-    hint: 'حصص المساهمين المصروفة عند التوزيع',
-    sign: -1,
-  },
-  {
-    key: 'representativeCommission',
-    label: 'عمولات المناديب المدفوعة',
-    hint: 'العمولات المصروفة للمناديب',
-    sign: -1,
+    key: 'representativesProfits',
+    label: 'أرباح المناديب',
+    hint: 'عمولات المناديب المستحقة ولم تُصرف',
   },
 ];
 

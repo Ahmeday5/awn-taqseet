@@ -26,7 +26,8 @@ export function sectionCaptions(
     inventory: `${n(assets.warehouses.length)} مخزن · ${n(units)} قطعة`,
     subAccounts: `${n(assets.subAccounts.length)} حساب`,
     capital: `${n(partners)} شريك${hasCompany ? ' + رصيد الشركة' : ''}`,
-    profit: 'صافي بعد الخصومات',
+    profit: 'الباقي عند الإدارة والمناديب',
+    deferredProfit: 'ربح غير محصَّل في الأقساط المتبقية',
     suppliers: `${n(obligations.suppliers.length)} مورد · ${n(openInvoices)} فاتورة مفتوحة`,
   };
 }

@@ -7,6 +7,12 @@ import {
   ProfitShareholdersTableComponent,
   ShareholderColumn,
 } from '../profit-shareholders-table/profit-shareholders-table.component';
+import {
+  ProfitsTreasuryDirection,
+  ProfitsTreasuryVoucherModalComponent,
+} from '../profits-treasury-voucher-modal/profits-treasury-voucher-modal.component';
+import { HasPermissionDirective } from '../../../../../shared/directives/has-permission.directive';
+import { PERMISSIONS } from '../../../../../core/constants/permissions.const';
 
 const SHAREHOLDER_COLUMNS: readonly ShareholderColumn<ShareholderPendingProfit>[] = [
   { key: 'accruedProfit', label: 'الأرباح المستحقة', kind: 'amount', field: 'AccruedProfit' },
@@ -24,7 +30,14 @@ const SHAREHOLDER_COLUMNS: readonly ShareholderColumn<ShareholderPendingProfit>[
   selector: 'app-profit-treasuries-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AmountArPipe, ModalComponent, ProfitInfoComponent, ProfitShareholdersTableComponent],
+  imports: [
+    AmountArPipe,
+    ModalComponent,
+    ProfitInfoComponent,
+    ProfitShareholdersTableComponent,
+    ProfitsTreasuryVoucherModalComponent,
+    HasPermissionDirective,
+  ],
   templateUrl: './profit-treasuries-card.component.html',
   styleUrl: './profit-treasuries-card.component.scss',
 })
@@ -35,4 +48,7 @@ export class ProfitTreasuriesCardComponent {
 
   protected readonly shareholderColumns = SHAREHOLDER_COLUMNS;
   protected readonly detailsOpen = signal(false);
+  protected readonly PERMS = PERMISSIONS;
+  /** Open manual deposit/withdrawal modal on the profits treasury; `null` = closed. */
+  protected readonly voucherDirection = signal<ProfitsTreasuryDirection | null>(null);
 }

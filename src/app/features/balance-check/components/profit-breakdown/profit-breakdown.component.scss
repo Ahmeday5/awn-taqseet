@@ -90,6 +90,36 @@
   white-space: nowrap;
 }
 
+.pb-reps {
+  list-style: none;
+  margin: 2px 0 0;
+  margin-inline-start: 38px;
+  padding: 6px 0;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--brd2);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pb-rep {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--txt2);
+}
+
+.pb-rep__amount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &.is-neg {
+    color: var(--re);
+  }
+}
+
 .pb-total {
   --pb-tone: var(--bl);
   --pb-tone-l: var(--bl-l);
