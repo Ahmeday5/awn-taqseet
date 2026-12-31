@@ -40,7 +40,35 @@
 .cps-sc-bal  .cps-sc-val { color: var(--bl); }
 .cps-sc-pending .cps-sc-val { color: var(--am); }
 
-// ── date filter ──
+// ── net balance split by transaction type ──
+
+.cps-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--brd, #e5e7eb);
+  border-radius: var(--r, 8px);
+}
+
+.cps-split-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.cps-split-label {
+  font-size: 11px;
+  color: var(--txt3);
+}
+
+.cps-split-val {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+// ── filters ──
 
 .cps-filter {
   display: flex;

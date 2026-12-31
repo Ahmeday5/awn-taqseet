@@ -107,6 +107,9 @@ export const API_ENDPOINTS = {
      */
     companyBalanceTransactionById: (id: number) =>
       `dashboard/shareholders/company-balance/transactions/${id}`,
+    /** GET (read-only): company-balance operations suspected to be duplicated. */
+    companyBalanceDuplicatesReport:
+      'dashboard/shareholders/company-balance/duplicates-report',
     /** POST (Admin, one-off, idempotent): fold historical profit-treasury drift back into the company balance. */
     reconcileHistoricalCompanyBalance:
       'dashboard/shareholders/company-balance/reconcile-historical',

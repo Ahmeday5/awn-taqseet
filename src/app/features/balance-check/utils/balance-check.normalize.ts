@@ -71,6 +71,12 @@ function normalizeObligations(
         representativeName: r?.representativeName ?? '',
         amount: num(r?.amount),
       })),
+      remainingProfit: num(profit.remainingProfit),
+      remainingProfitByRepresentative: list(profit.remainingProfitByRepresentative).map((r) => ({
+        representativeId: num(r?.representativeId),
+        representativeName: r?.representativeName ?? '',
+        remainingProfit: num(r?.remainingProfit),
+      })),
     },
     deferredProfit: num(raw?.deferredProfit),
     supplierPayablesTotal: num(raw?.supplierPayablesTotal),

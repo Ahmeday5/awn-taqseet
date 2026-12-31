@@ -1,0 +1,109 @@
+<app-modal [open]="open()" title="مراجعة الحركات المتكررة في حساب الشركة" size="lg" (closed)="closed.emit()">
+  <p class="cbd-note">
+    التقرير للعرض فقط ولا يحذف أي شيء. العمليات المتطابقة قد تكون صحيحة، فراجعها قبل الحذف من كشف حساب الشركة.
+  </p>
+
+  @if (error(); as msg) {
+    <div class="alert alert-danger cbd-error" role="alert">
+      <span>{{ msg }}</span>
+      <button type="button" class="btn btn-sm" [disabled]="loading()" (click)="load()">إعادة المحاولة</button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="cbd-state" role="status">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      <span>جاري فحص الحركات...</span>
+    </div>
+  }
+
+  @if (!loading() && report(); as r) {
+    <div class="cbd-summary">
+      <div class="cbd-card">
+        <div class="cbd-card-label">عمليات تم فحصها</div>
+        <div class="cbd-card-val">{{ r.transactionsCount }}</div>
+      </div>
+      <div class="cbd-card">
+        <div class="cbd-card-label">مجموعات متطابقة</div>
+        <div class="cbd-card-val">{{ groups().length }}</div>
+      </div>
+      <div class="cbd-card">
+        <div class="cbd-card-label">صافي الزيادة المحتملة</div>
+        <div class="cbd-card-val">{{ r.suspectedNetExcess | amountAr }}</div>
+      </div>
+      <div class="cbd-card">
+        <div class="cbd-card-label">سندات حركاتها غير مطابقة</div>
+        <div class="cbd-card-val">{{ issues().length }}</div>
+      </div>
+    </div>
+
+    @if (isClean()) {
+      <div class="cbd-state">لا توجد حركات متكررة أو سندات غير مطابقة.</div>
+    }
+
+    @if (groups().length) {
+      <h6 class="cbd-title">عمليات متطابقة</h6>
+      @for (group of groups(); track $index) {
+        <section class="cbd-group">
+          <header class="cbd-group-head">
+            <app-badge
+              [text]="isDeposit(group.direction) ? 'إيداع' : 'سحب'"
+              [type]="isDeposit(group.direction) ? 'ok' : 'bad'"
+            />
+            <strong>{{ group.amount | amountAr }}</strong>
+            <span>{{ group.date | dateAr: 'short' }}</span>
+            <span>{{ group.treasuryName || 'بدون خزنة' }}</span>
+            <span class="cbd-group-excess">{{ group.count }} عمليات، الزيادة {{ group.excessAmount | amountAr }}</span>
+          </header>
+          @if (group.notes) {
+            <div class="cbd-group-notes">{{ group.notes }}</div>
+          }
+          <ul class="cbd-items">
+            @for (tx of group.transactions ?? []; track tx.id) {
+              <li>
+                <span class="cbd-voucher">{{ tx.voucherNumber || '#' + tx.id }}</span>
+                <span>{{ tx.recordedAt | dateAr: 'dateTime' }}</span>
+                <span>{{ tx.userName || '—' }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+
+    @if (issues().length) {
+      <h6 class="cbd-title">سندات حركاتها غير مطابقة</h6>
+      <div class="tw mb-0">
+        <table>
+          <thead>
+            <tr>
+              <th>السند</th>
+              <th>مبلغ السند</th>
+              <th>حركات حساب الشركة</th>
+              <th>حركات الخزنة النقدية</th>
+              <th>الملاحظة</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (issue of issues(); track issue.voucherId) {
+              <tr>
+                <td class="cbd-voucher">{{ issue.voucherNumber || '#' + issue.voucherId }}</td>
+                <td>{{ issue.voucherAmount | amountAr }}</td>
+                <td>{{ issue.companyMovementsNet | amountAr }} ({{ issue.companyMovementsCount }})</td>
+                <td>{{ issue.cashMovementsNet | amountAr }} ({{ issue.cashMovementsCount }})</td>
+                <td>{{ issueText(issue) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  <ng-container modal-footer>
+    <button type="button" class="btn" (click)="closed.emit()">إغلاق</button>
+    @if (groups().length || issues().length) {
+      <button type="button" class="btn btn-bl" (click)="statementRequested.emit()">فتح كشف حساب الشركة</button>
+    }
+  </ng-container>
+</app-modal>

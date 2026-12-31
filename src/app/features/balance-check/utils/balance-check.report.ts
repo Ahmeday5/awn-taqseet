@@ -86,6 +86,10 @@ export function buildBalanceCheckReport(
       { label: 'إجمالي الأصول', value: formatMoneyAr(dto.assets.total) },
       { label: 'إجمالي الالتزامات', value: formatMoneyAr(dto.obligations.total) },
       { label: 'الفرق', value: formatMoneyAr(dto.difference) },
+      {
+        label: 'الربح المتبقي في العقود (للعرض فقط)',
+        value: formatMoneyAr(dto.obligations.profit.remainingProfit),
+      },
       { label: 'عدد العقود المستحقة', value: formatNumberAr(dto.assets.receivables.contractsCount) },
     ],
   };

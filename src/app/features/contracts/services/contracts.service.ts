@@ -9,6 +9,7 @@ import {
   withInlineHandling,
 } from '../../../core/http/http-context.tokens';
 import { PagedResponse } from '../../../core/models/api-response.model';
+import { IDEMPOTENCY_HEADER } from '../../../shared/utils/idempotency-key.util';
 import { ContractDetails } from '../../customers/models/client-statement.model';
 import {
   ContractFormState,
@@ -96,16 +97,20 @@ export class ContractsService {
   /**
    * Direct contract creation (no product/warehouse link). The optional
    * `supplierInvoice` is saved in the same DB transaction — both or neither.
+   * Resending with the same `idempotencyKey` returns the saved contract with
+   * `replayed: true` instead of creating another one.
    *
    * POST /dashboard/contracts/direct
    */
   createDirect(
     payload: DirectContractFormState,
+    idempotencyKey: string,
   ): Observable<CreatedDirectContract> {
     return this.api.post<CreatedDirectContract>(
       API_ENDPOINTS.contracts.direct,
       buildDirectContractPayload(payload),
       {
+        headers: { [IDEMPOTENCY_HEADER]: idempotencyKey },
         context: withInlineHandling(withCacheInvalidate(DIRECT_CONTRACT_INVALIDATE_KEYS)),
       },
     );
@@ -146,11 +151,13 @@ export class ContractsService {
   updateDirect(
     id: number,
     payload: DirectContractFormState,
+    idempotencyKey: string,
   ): Observable<CreatedDirectContract> {
     return this.api.put<CreatedDirectContract>(
       API_ENDPOINTS.contracts.updateDirect(id),
       buildDirectContractPayload(payload),
       {
+        headers: { [IDEMPOTENCY_HEADER]: idempotencyKey },
         context: withInlineHandling(withCacheInvalidate(DIRECT_CONTRACT_INVALIDATE_KEYS)),
       },
     );

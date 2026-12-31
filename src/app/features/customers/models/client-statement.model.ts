@@ -42,6 +42,9 @@ export interface ClientContractRow {
   totalContractAmount: number;
   totalPaid: number;
   remainingAmount: number;
+  /** Unpaid part of the installments already past due. */
+  overdueAmount: number;
+  overdueInstallmentsCount: number;
   treasuryId: number | null;
   representativeId: number | null;
   representativeName: string | null;

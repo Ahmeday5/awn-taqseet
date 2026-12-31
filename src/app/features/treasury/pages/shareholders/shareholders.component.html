@@ -9,6 +9,8 @@
       (click)="openCompanyStatement()">كشف حساب الشركة</button>
     <a class="btn btn-sm" routerLink="/treasury/shareholders/classifications"
       title="تصنيفات حركات رأس المال">تصنيفات رأس المال</a>
+    <button *appHasPermission="PERMS.shareholdersFullAccess" class="btn btn-sm" title="عرض عمليات حساب الشركة المتطابقة — لا يحذف شيئًا"
+      (click)="duplicatesOpen.set(true)">مراجعة الحركات المتكررة</button>
     <button *appHasPermission="PERMS.treasuryFullAccess" class="btn btn-sm btn-te" [disabled]="!hasPendingProfits()"
       (click)="openCapitalizeAll()" title="ترحيل أرباح جميع المساهمين إلى رأس مالهم دفعةً واحدة">رسملة الأرباح
       الكلية</button>
@@ -490,6 +492,10 @@
 <!-- ── COMPANY BALANCE DEPOSIT / WITHDRAW ── -->
 <app-company-balance-modal [open]="companyTxOpen()" [type]="companyTxType()"
   [currentBalance]="summary()?.companyBalance ?? 0" (closed)="closeCompanyTx()" (saved)="onCompanyTxSaved()" />
+
+<!-- ── COMPANY BALANCE DUPLICATES REVIEW ── -->
+<app-company-balance-duplicates-modal [open]="duplicatesOpen()" (closed)="duplicatesOpen.set(false)"
+  (statementRequested)="openStatementFromDuplicates()" />
 
 <!-- ── COMPANY PROFIT STATEMENT MODAL ── -->
 <app-company-profit-statement-modal [open]="companyStatementOpen()"

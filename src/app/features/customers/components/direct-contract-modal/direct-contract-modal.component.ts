@@ -30,6 +30,7 @@ import {
   SearchableSelectOption,
 } from '../../../../shared/components/searchable-select/searchable-select.component';
 import { CurrencyArPipe } from '../../../../shared/pipes/currency-ar.pipe';
+import { IdempotencyKey } from '../../../../shared/utils/idempotency-key.util';
 import { ApiError } from '../../../../core/models/api-response.model';
 import { apiErrorToMessage } from '../../../../core/utils/api-error.util';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -160,6 +161,7 @@ export class DirectContractModalComponent {
 
   // ── state ──
   protected readonly submitting = signal(false);
+  private readonly saveKey = new IdempotencyKey();
   /** The save in flight came from "حفظ وإرسال واتساب". */
   protected readonly sendWhatsappAfterSave = signal(false);
   protected readonly loadingLookups = signal(false);
@@ -600,7 +602,7 @@ export class DirectContractModalComponent {
     const id = this.editId();
     if (id) {
       this.contractsService
-        .updateDirect(id, payload)
+        .updateDirect(id, payload, this.saveKey.forUpdate(id, payload))
         .pipe(finalize(() => this.submitting.set(false)))
         .subscribe({
           next: (res) => {
@@ -615,11 +617,11 @@ export class DirectContractModalComponent {
     }
 
     this.contractsService
-      .createDirect(payload)
+      .createDirect(payload, this.saveKey.forCreate(payload))
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: (res) => {
-          this.toast.success(this.savedMessage('تم إنشاء العقد المباشر بنجاح', res));
+          this.notifyCreated(res);
           this.resetForm();
           this.pendingCreated = res;
           this.printContractId.set(res.id);
@@ -699,6 +701,20 @@ export class DirectContractModalComponent {
     }
     if (draft.paidAmount > 0 && !draft.treasuryId) return 'اختر الخزنة التي يُصرف منها المبلغ المدفوع للمورد.';
     return null;
+  }
+
+  /**
+   * A replayed answer means an earlier attempt was the one saved; if the form
+   * was edited since, those edits may not be in the contract.
+   */
+  private notifyCreated(res: CreatedDirectContract): void {
+    if (res.replayed && this.saveKey.payloadChanged) {
+      this.toast.warning(
+        `العقد رقم ${res.id} كان محفوظًا بالفعل من محاولة سابقة. راجع بياناته، فقد لا يشمل آخر تعديلاتك`,
+      );
+      return;
+    }
+    this.toast.success(this.savedMessage('تم إنشاء العقد المباشر بنجاح', res));
   }
 
   private savedMessage(base: string, res: CreatedDirectContract | null | undefined): string {
@@ -863,6 +879,7 @@ export class DirectContractModalComponent {
   }
 
   private resetForm(): void {
+    this.saveKey.reset();
     this.invoiceDraft.set(null);
     this.linkedInvoice.set(null);
     while (this.itemsArray.length > 1) this.itemsArray.removeAt(1);

@@ -63,6 +63,7 @@ import {
   ShareholderStatement,
   StatementQuery,
 } from '../models/shareholder-statement.model';
+import { CompanyBalanceDuplicatesReport } from '../models/company-balance-duplicates.model';
 import {
   CompanyProfitStatement,
   CompanyProfitStatementQuery,
@@ -530,6 +531,14 @@ export class ShareholdersService {
     );
   }
 
+  /** Never cached: it is re-run to confirm the result after deleting a duplicate. */
+  companyBalanceDuplicatesReport(): Observable<CompanyBalanceDuplicatesReport> {
+    return this.api.get<CompanyBalanceDuplicatesReport>(
+      API_ENDPOINTS.shareholders.companyBalanceDuplicatesReport,
+      { context: withInlineHandling() },
+    );
+  }
+
   private toCompanyStatementParams(
     query: CompanyProfitStatementQuery,
   ): Record<string, unknown> {
@@ -538,6 +547,7 @@ export class ShareholdersService {
       PageSize: query.pageSize ?? 10,
       ...(query.fromDate ? { fromDate: query.fromDate } : {}),
       ...(query.toDate ? { toDate: query.toDate } : {}),
+      ...(query.transactionType ? { transactionType: query.transactionType } : {}),
     };
   }
 

@@ -2,6 +2,8 @@ import { PagedResponse } from '../../../core/models/api-response.model';
 
 export type CompanyProfitVoucherType = 'Receipt' | 'Payment';
 
+export type CompanyStatementTransactionType = 'Deposit' | 'Withdrawal' | 'Profit';
+
 /**
  * Origin of a statement line:
  * - `Voucher`     a voucher (settlement / capitalisation / manual deposit or withdrawal)
@@ -34,6 +36,7 @@ export interface CompanyProfitEntry {
   date: string;
   source: CompanyProfitEntrySource;
   voucherType: CompanyProfitVoucherType;
+  transactionType: CompanyStatementTransactionType;
   amount: number;
   balanceAfter: number;
   referenceType: CompanyProfitReferenceType;
@@ -68,6 +71,15 @@ export interface CompanyProfitStatement {
   totalPaid: number;
   /** `totalReceived − totalPaid` — same scope as the totals. */
   netBalance: number;
+  /**
+   * Split of `netBalance` (deposits − withdrawals + profit) over every type in
+   * the period, whatever the `transactionType` filter is.
+   */
+  totalDeposits: number;
+  /** Positive amount. */
+  totalWithdrawals: number;
+  /** Negative when reversals exceed the profit booked in the period. */
+  totalProfit: number;
   /** The company balance right now — never affected by the date filter. */
   currentBalance: number;
   /**
@@ -88,4 +100,6 @@ export interface CompanyProfitStatementQuery {
   pageSize?: number;
   fromDate?: string;
   toDate?: string;
+  /** Filters `entries` only — never the totals. */
+  transactionType?: CompanyStatementTransactionType;
 }

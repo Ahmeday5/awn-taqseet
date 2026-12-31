@@ -88,6 +88,19 @@ export interface BalanceProfitDto {
   /** Σ unpaid representative commissions — negative when overpaid. */
   representativesProfits: number;
   representatives: BalanceRepresentativeProfitDto[];
+  /**
+   * Profit not collected yet in the non-cancelled contracts, same figure as the
+   * representative statement. Display only — in neither `totalProfit` nor the total.
+   */
+  remainingProfit: number;
+  /** Split of `remainingProfit`; the management is representative `0`. */
+  remainingProfitByRepresentative: BalanceRepresentativeRemainingProfitDto[];
+}
+
+export interface BalanceRepresentativeRemainingProfitDto {
+  representativeId: number;
+  representativeName: string;
+  remainingProfit: number;
 }
 
 export interface BalanceRepresentativeProfitDto {

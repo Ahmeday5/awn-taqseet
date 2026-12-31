@@ -35,6 +35,7 @@ import { ShareholdersService } from '../../services/shareholders.service';
 import {
   CompanyProfitStatement,
   CompanyProfitStatementQuery,
+  CompanyStatementTransactionType,
 } from '../../models/company-profit-statement.model';
 import { CompanyBalanceTxEditTarget } from '../../models/shareholder.model';
 import {
@@ -42,6 +43,7 @@ import {
   TRANSFER_BADGE,
   companyBalanceTxKind,
   companyBalanceTxSource,
+  COMPANY_TRANSACTION_TYPE_OPTIONS,
   toCompanyBalanceEditTarget,
   toCompanyProfitEntryRow,
 } from '../../constants/company-profit-labels';
@@ -99,6 +101,9 @@ export class CompanyProfitStatementModalComponent {
   // ── date filters (draft inputs — applied on explicit click) ──
   protected readonly fromDate = signal('');
   protected readonly toDate = signal('');
+  /** Narrows the listed entries only; the totals keep covering every type. */
+  protected readonly transactionType = signal<CompanyStatementTransactionType | ''>('');
+  protected readonly transactionTypeOptions = COMPANY_TRANSACTION_TYPE_OPTIONS;
   /** The range the shown figures were actually fetched with. */
   private readonly appliedRange = signal<DateRange>(EMPTY_DATE_RANGE);
 
@@ -136,7 +141,7 @@ export class CompanyProfitStatementModalComponent {
   });
 
   protected readonly hasFilters = computed(
-    () => !!this.fromDate() || !!this.toDate(),
+    () => !!this.fromDate() || !!this.toDate() || !!this.transactionType(),
   );
   protected readonly isPeriodApplied = computed(() => hasDateRange(this.appliedRange()));
   protected readonly periodText = computed(() => periodLabel(this.appliedRange()));
@@ -176,9 +181,16 @@ export class CompanyProfitStatementModalComponent {
     this.fetch(1, this.pageSize(), true);
   }
 
-  protected clearDates(): void {
+  protected onTransactionTypeChange(type: CompanyStatementTransactionType | ''): void {
+    this.transactionType.set(type);
+    this.pageIndex.set(1);
+    this.fetch(1, this.pageSize(), true);
+  }
+
+  protected clearFilters(): void {
     this.fromDate.set('');
     this.toDate.set('');
+    this.transactionType.set('');
     this.pageIndex.set(1);
     this.fetch(1, this.pageSize(), true);
   }
@@ -281,6 +293,7 @@ export class CompanyProfitStatementModalComponent {
       pageSize,
       fromDate: this.fromDate() || undefined,
       toDate: this.toDate() || undefined,
+      transactionType: this.transactionType() || undefined,
     };
 
     const stream$ = force

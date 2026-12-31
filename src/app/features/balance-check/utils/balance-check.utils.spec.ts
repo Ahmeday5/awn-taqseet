@@ -15,6 +15,8 @@ describe('balance-check utils', () => {
       expect(dto.assets.treasuries).toEqual([]);
       expect(dto.assets.receivables.amount).toBe(0);
       expect(dto.obligations.profit.totalProfit).toBe(0);
+      expect(dto.obligations.profit.remainingProfit).toBe(0);
+      expect(dto.obligations.profit.remainingProfitByRepresentative).toEqual([]);
       expect(dto.difference).toBe(0);
       expect(dto.isBalanced).toBeTrue();
     });
@@ -95,6 +97,8 @@ describe('balance-check utils', () => {
       companyProfitsTreasury: 500,
       representativesProfits: 0,
       representatives: [],
+      remainingProfit: 850,
+      remainingProfitByRepresentative: [],
     });
 
     expect(lines.map((l) => l.key)).toEqual([

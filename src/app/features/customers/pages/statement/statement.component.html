@@ -139,6 +139,11 @@
           <td style="color:var(--gr)">{{ row.totalPaid | currencyAr : true }}</td>
           <td [style.color]="row.remainingAmount > 0 ? 'var(--re)' : 'var(--gr)'" style="font-weight:600">
             {{ row.remainingAmount | currencyAr : true }}
+            @if (row.overdueInstallmentsCount > 0) {
+            <div class="st-row-overdue">
+              متأخر {{ row.overdueAmount | currencyAr : true }} ({{ row.overdueInstallmentsCount }} قسط)
+            </div>
+            }
           </td>
           <td>
             <app-badge [text]="contractStatusLabel(row.status)" [type]="contractStatusBadge(row.status)" />

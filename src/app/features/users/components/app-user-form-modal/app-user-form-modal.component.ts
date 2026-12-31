@@ -76,7 +76,7 @@ export class AppUserFormModalComponent {
     email: ['', [Validators.required, Validators.email]],
     phoneNumber: [
       '',
-      [Validators.required, Validators.pattern(/^[0-9+\-\s]{8,15}$/)],
+      [Validators.required, Validators.pattern(/^[0-9+\-\s()]{8,20}$/)],
     ],
     password: ['', [Validators.required, Validators.minLength(6)]],
     role: ['', [Validators.required]],

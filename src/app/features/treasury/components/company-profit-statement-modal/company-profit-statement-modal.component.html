@@ -36,6 +36,22 @@
         <div class="cps-sc-sub">لم تدخل رصيد الشركة بعد</div>
       </div>
     </div>
+    <div class="cps-split">
+      <div class="cps-split-item">
+        <span class="cps-split-label">الإيداعات</span>
+        <span class="cps-split-val cps-in">{{ st.totalDeposits | currencyAr: true }}</span>
+      </div>
+      <div class="cps-split-item">
+        <span class="cps-split-label">السحوبات</span>
+        <span class="cps-split-val cps-out">{{ st.totalWithdrawals | currencyAr: true }}</span>
+      </div>
+      <div class="cps-split-item">
+        <span class="cps-split-label">صافي الأرباح</span>
+        <span class="cps-split-val" [class.cps-in]="st.totalProfit > 0" [class.cps-out]="st.totalProfit < 0">
+          {{ st.totalProfit | currencyAr: true }}
+        </span>
+      </div>
+    </div>
 
     @let diff = unexplainedDifference();
     @if (diff !== null) {
@@ -69,6 +85,21 @@
         (change)="toDate.set($any($event.target).value)"
       />
     </div>
+    <div class="cps-filter-group">
+      <label class="cps-filter-label" for="cps-type">نوع الحركة</label>
+      <select
+        id="cps-type"
+        class="form-select form-select-sm"
+        [value]="transactionType()"
+        [disabled]="loading()"
+        (change)="onTransactionTypeChange($any($event.target).value)"
+      >
+        <option value="">كل الحركات</option>
+        @for (opt of transactionTypeOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
     <div class="cps-filter-actions">
       <button
         type="button"
@@ -81,7 +112,7 @@
           type="button"
           class="btn btn-sm"
           [disabled]="loading()"
-          (click)="clearDates()"
+          (click)="clearFilters()"
         >مسح</button>
       }
       <button
@@ -178,8 +209,8 @@
             <td [attr.colspan]="columnCount()" class="text-center py-4" style="color:var(--txt3);font-size:12px">
               @if (loading()) {
                 جاري التحميل...
-              } @else if (isPeriodApplied()) {
-                لا توجد حركات في هذه الفترة.
+              } @else if (hasFilters()) {
+                لا توجد حركات مطابقة للفلتر.
               } @else {
                 لا توجد حركات بعد.
               }

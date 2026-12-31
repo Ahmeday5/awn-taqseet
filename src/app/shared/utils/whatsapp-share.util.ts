@@ -1,19 +1,26 @@
+import { normalizePhone } from './phone.util';
+
 const WHATSAPP_SHARE_URL = 'https://wa.me/';
 
-/** Egypt — applied to local numbers written with a leading 0 (01xxxxxxxxx). */
-const DEFAULT_COUNTRY_CODE = '20';
+/** Egypt — applied to Egyptian mobiles only (01xxxxxxxxx). */
+const EGYPT_COUNTRY_CODE = '20';
 
 /**
  * Normalizes a stored phone number to the digits-only international form
- * WhatsApp expects (`01012345678` → `201012345678`). Returns `null` when the
+ * WhatsApp expects (`01012345678` → `201012345678`, `+966…` → `966…`). Returns `null` when the
  * input can't be a real mobile number, so callers fall back to the contact
  * picker instead of opening a broken chat.
  */
 export function toWhatsappPhone(phone: string | null | undefined): string | null {
-  let digits = (phone ?? '').replace(/\D/g, '');
-  if (digits.startsWith('00')) digits = digits.slice(2);
-  else if (digits.startsWith('0')) digits = `${DEFAULT_COUNTRY_CODE}${digits.slice(1)}`;
-  return digits.length >= 11 && digits.length <= 15 ? digits : null;
+  const normalized = normalizePhone(phone);
+  if (normalized) {
+    return normalized.startsWith('+')
+      ? normalized.slice(1)
+      : `${EGYPT_COUNTRY_CODE}${normalized.slice(1)}`;
+  }
+  // Legacy rows may hold a country code without its `+`.
+  const digits = (phone ?? '').replace(/\D/g, '');
+  return /^[1-9]\d{10,14}$/.test(digits) ? digits : null;
 }
 
 /**

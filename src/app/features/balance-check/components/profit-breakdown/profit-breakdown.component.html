@@ -30,3 +30,21 @@
   <span class="pb-total__label">الأرباح الحالية</span>
   <span class="pb-total__amount">{{ profit().totalProfit | moneyAr }}</span>
 </div>
+
+@if (profit().remainingProfit || profit().remainingProfitByRepresentative.length) {
+  <section class="pb-remaining">
+    <div class="pb-remaining-head">
+      <span>الربح المتبقي في العقود</span>
+      <span class="pb-remaining-amount">{{ profit().remainingProfit | moneyAr }}</span>
+    </div>
+    <div class="pb-hint">ربح لم يُحصَّل بعد. للعرض فقط ولا يدخل في الأرباح الحالية ولا في إجمالي الالتزامات</div>
+    <ul class="pb-reps" aria-label="الربح المتبقي حسب المندوب">
+      @for (rep of profit().remainingProfitByRepresentative; track rep.representativeId) {
+        <li class="pb-rep">
+          <span>{{ rep.representativeName }}</span>
+          <span class="pb-rep__amount" [class.is-neg]="rep.remainingProfit < 0">{{ rep.remainingProfit | moneyAr }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+}

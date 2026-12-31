@@ -290,6 +290,8 @@ export function supplierInvoiceNetTotal(lines: readonly DirectContractInvoiceLin
 export interface CreatedDirectContract extends CreatedContract {
   supplierId: number | null;
   supplierInvoice?: LinkedSupplierInvoice | null;
+  /** True when an earlier attempt with the same key was already saved; nothing new was stored. */
+  replayed?: boolean;
 }
 
 // ─────────────────────────────────────────────────────────────────

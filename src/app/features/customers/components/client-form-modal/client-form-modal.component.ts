@@ -12,6 +12,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { FormErrorComponent } from '../../../../shared/components/form-error/form-error.component';
 import { PasswordInputComponent } from '../../../../shared/components/password-input/password-input.component';
+import { phoneForSubmit, phoneValidator } from '../../../../shared/utils/phone.util';
 import { ToastService } from '../../../../core/services/toast.service';
 import { ApiError } from '../../../../core/models/api-response.model';
 import { CustomersService } from '../../services/customers.service';
@@ -22,8 +23,6 @@ import {
   UpdateClientPayload,
 } from '../../models/dashboard-client.model';
 
-/** Egyptian mobile: 010 / 011 / 012 / 015 + 8 digits. */
-const EG_PHONE = /^01[0125][0-9]{8}$/;
 /** Egyptian national id: exactly 14 digits. */
 const EG_NATIONAL_ID = /^[0-9]{14}$/;
 
@@ -88,14 +87,18 @@ export class ClientFormModalComponent {
   private existingImageUrl: string | null = null;
 
   // ── form ──
+  /** Stored numbers in edit mode; kept valid while unchanged even if they predate the phone rules. */
+  private storedPhone: string | null = null;
+  private storedWhatsapp: string | null = null;
+
   protected readonly form = this.fb.nonNullable.group({
     fullName: ['', [Validators.required, Validators.minLength(3)]],
     email: ['', [Validators.email]],
     // Optional — but must be a valid 14-digit id when provided.
     nationalId: ['', [Validators.pattern(EG_NATIONAL_ID)]],
     address: ['', [Validators.required, Validators.minLength(2)]],
-    phoneNumber: ['', [Validators.required, Validators.pattern(EG_PHONE)]],
-    whatsappNumber: ['', [Validators.required, Validators.pattern(EG_PHONE)]],
+    phoneNumber: ['', [Validators.required, phoneValidator(() => this.storedPhone)]],
+    whatsappNumber: ['', [Validators.required, phoneValidator(() => this.storedWhatsapp)]],
     password: ['', [Validators.required, Validators.minLength(6)]],
   });
 
@@ -233,6 +236,8 @@ export class ClientFormModalComponent {
     this.sameAsPhone.set(true);
     this.setPasswordRequired(true);
     this.resetImage(null);
+    this.storedPhone = null;
+    this.storedWhatsapp = null;
     this.form.reset({
       fullName: '',
       email: '',
@@ -254,6 +259,8 @@ export class ClientFormModalComponent {
     this.setPasswordRequired(false);
     this.sameAsPhone.set(false);
     this.resetImage(row.imageUrl);
+    this.storedPhone = row.phoneNumber;
+    this.storedWhatsapp = null;
     this.form.controls.whatsappNumber.enable({ emitEvent: false });
     this.form.reset({
       fullName: row.fullName,
@@ -269,6 +276,8 @@ export class ClientFormModalComponent {
     this.service.getClient(row.id).subscribe({
       next: (full) => {
         this.loadingDetail.set(false);
+        this.storedPhone = full.phoneNumber;
+        this.storedWhatsapp = full.whatsappNumber ?? null;
         this.form.patchValue({
           fullName: full.fullName,
           email: full.email ?? '',
@@ -327,7 +336,7 @@ export class ClientFormModalComponent {
       email: raw.email.trim(),
       nationalId: raw.nationalId.trim(),
       address: raw.address.trim(),
-      phoneNumber: raw.phoneNumber.trim(),
+      phoneNumber: phoneForSubmit(raw.phoneNumber),
       whatsappNumber: this.resolvedWhatsapp(),
       password: raw.password,
       image: this.imageFile(),
@@ -341,7 +350,7 @@ export class ClientFormModalComponent {
       email: raw.email.trim(),
       nationalId: raw.nationalId.trim(),
       address: raw.address.trim(),
-      phoneNumber: raw.phoneNumber.trim(),
+      phoneNumber: phoneForSubmit(raw.phoneNumber),
       whatsappNumber: this.resolvedWhatsapp(),
       image: this.imageFile(),
     };
@@ -349,7 +358,7 @@ export class ClientFormModalComponent {
 
   private resolvedWhatsapp(): string {
     const raw = this.form.getRawValue();
-    return (this.sameAsPhone() ? raw.phoneNumber : raw.whatsappNumber).trim();
+    return phoneForSubmit(this.sameAsPhone() ? raw.phoneNumber : raw.whatsappNumber);
   }
 
   // ─────────────── photo helpers ───────────────

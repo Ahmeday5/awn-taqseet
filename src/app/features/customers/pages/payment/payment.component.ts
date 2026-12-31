@@ -140,7 +140,7 @@ export class PaymentComponent {
       now,
       remainingAfter: Math.max(0, roundMoney(totalRemaining - now)),
       totalRemaining,
-      overdue: d?.summary.overdueAmount ?? 0,
+      overdue: d?.summary.overdueAmount ?? c.overdueAmount ?? 0,
     };
   });
 

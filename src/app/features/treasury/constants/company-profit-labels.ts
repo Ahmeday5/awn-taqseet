@@ -5,6 +5,7 @@ import {
   CompanyProfitEntry,
   CompanyProfitReferenceType,
   CompanyProfitVoucherType,
+  CompanyStatementTransactionType,
 } from '../models/company-profit-statement.model';
 import {
   CompanyBalanceTxEditTarget,
@@ -21,6 +22,16 @@ export const COMPANY_PROFIT_VOUCHER_LABELS: Readonly<
   Receipt: 'قبض',
   Payment: 'صرف',
 };
+
+/** Options of the statement's transaction-type filter. */
+export const COMPANY_TRANSACTION_TYPE_OPTIONS: ReadonlyArray<{
+  value: CompanyStatementTransactionType;
+  label: string;
+}> = [
+  { value: 'Deposit', label: 'إيداع' },
+  { value: 'Withdrawal', label: 'سحب' },
+  { value: 'Profit', label: 'أرباح' },
+];
 
 export const COMPANY_PROFIT_VOUCHER_BADGE: Readonly<
   Record<CompanyProfitVoucherType, BadgeType>

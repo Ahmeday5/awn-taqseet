@@ -28,6 +28,7 @@ import { CapitalizeAllProfitsModalComponent } from '../../components/capitalize-
 import { ReinvestAllDistributedProfitsModalComponent } from '../../components/reinvest-all-distributed-profits-modal/reinvest-all-distributed-profits-modal.component';
 import { ShareholderStatementModalComponent } from '../../components/shareholder-statement-modal/shareholder-statement-modal.component';
 import { CompanyProfitStatementModalComponent } from '../../components/company-profit-statement-modal/company-profit-statement-modal.component';
+import { CompanyBalanceDuplicatesModalComponent } from '../../components/company-balance-duplicates-modal/company-balance-duplicates-modal.component';
 import { CompanyBalanceModalComponent } from '../../components/company-balance-modal/company-balance-modal.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 
@@ -65,6 +66,7 @@ const REFETCH_DEBOUNCE_MS = 300;
     ReinvestAllDistributedProfitsModalComponent,
     ShareholderStatementModalComponent,
     CompanyProfitStatementModalComponent,
+    CompanyBalanceDuplicatesModalComponent,
     PaginationComponent,
     CurrencyArPipe,
     DateArPipe,
@@ -176,6 +178,7 @@ export class ShareholdersComponent {
 
   // ── company profit statement modal ──
   protected readonly companyStatementOpen = signal(false);
+  protected readonly duplicatesOpen = signal(false);
 
   // ── derived ──
   protected readonly hasFilters = computed(() => this.searchTerm().length > 0);
@@ -617,6 +620,12 @@ export class ShareholdersComponent {
   // ─────────── company profit statement ───────────
 
   protected openCompanyStatement(): void {
+    this.companyStatementOpen.set(true);
+  }
+
+  /** Duplicates are deleted from the statement, so the review hands over to it. */
+  protected openStatementFromDuplicates(): void {
+    this.duplicatesOpen.set(false);
     this.companyStatementOpen.set(true);
   }
 

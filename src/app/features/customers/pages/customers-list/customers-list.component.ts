@@ -20,6 +20,7 @@ import {
 import { PaginationComponent } from '../../../../shared/components/pagination/pagination.component';
 import { CurrencyArPipe } from '../../../../shared/pipes/currency-ar.pipe';
 import { ApiError } from '../../../../core/models/api-response.model';
+import { toWhatsappPhone } from '../../../../shared/utils/whatsapp-share.util';
 import { apiErrorToMessage } from '../../../../core/utils/api-error.util';
 import { ToastService } from '../../../../core/services/toast.service';
 import { DialogService } from '../../../../core/services/dialog.service';
@@ -462,24 +463,13 @@ export class CustomersListComponent {
       return;
     }
 
-    // remove spaces, dashes, parentheses...etc
-    let normalized = phone.replace(/\D/g, '');
-
-    // Convert Egyptian local format to international
-    // 01012345678 -> 201012345678
-    if (normalized.startsWith('0')) {
-      normalized = `2${normalized}`;
-    }
-
-    // sanity check
-    if (normalized.length < 11) {
+    const target = toWhatsappPhone(phone);
+    if (!target) {
       this.toast.error('رقم الهاتف غير صالح');
       return;
     }
 
-    const url = `https://wa.me/${normalized}`;
-
-    window.open(url, '_blank', 'noopener,noreferrer');
+    window.open(`https://wa.me/${target}`, '_blank', 'noopener,noreferrer');
   }
 
   protected callClient(phone: string | null): void {
